@@ -72,4 +72,25 @@ class UserController extends Controller
 
         return redirect()->route('home');
     }
+
+    public function adminIndex()
+    {
+        if (!auth()->check() || auth()->user()->role != 2) {
+            abort(403);
+        }
+        $users = User::paginate(15);
+        $profiles = \App\Models\ExecutorProfile::latest()->get();
+        return view('admin.users', compact('users', 'profiles'));
+    }
+
+    public function toggleBlock($id)
+    {
+        if (!auth()->check() || auth()->user()->role != 2) {
+            abort(403);
+        }
+        $user = User::findOrFail($id);
+        $user->is_blocked = !$user->is_blocked;
+        $user->save();
+        return back()->with('success', 'Статус пользователя обновлён');
+    }
 }

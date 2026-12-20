@@ -7,59 +7,39 @@ use Illuminate\Http\Request;
 
 class ExecutorServiceController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        //
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        if (!auth()->check() || auth()->user()->role != 1 || auth()->user()->is_blocked) {
+            abort(403);
+        }
+        $request->validate([
+            'service_id' => ['required', 'exists:services,id'],
+            'min_price' => ['required', 'numeric', 'min:0'],
+            'unit' => ['required', 'string', 'max:100'],
+            'description' => ['required', 'string'],
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+        $es = new ExecutorService();
+        $es->user_id = auth()->id();
+        $es->service_id = $request->service_id;
+        $es->min_price = $request->min_price;
+        $es->unit = $request->unit;
+        $es->description = $request->description;
+        $file = $request->file('image');
+        $name = time() . '_' . $file->getClientOriginalName();
+        $file->move(public_path('uploads/services'), $name);
+        $es->image_path = 'uploads/services/' . $name;
+        $es->save();
+        return back()->with('success', 'Услуга добавлена');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(ExecutorService $executorService)
+    public function destroy($id)
     {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(ExecutorService $executorService)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, ExecutorService $executorService)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(ExecutorService $executorService)
-    {
-        //
+        if (!auth()->check() || auth()->user()->role != 1 || auth()->user()->is_blocked) {
+            abort(403);
+        }
+        $es = ExecutorService::where('id', $id)->where('user_id', auth()->id())->firstOrFail();
+        $es->delete();
+        return back()->with('success', 'Услуга удалена');
     }
 }

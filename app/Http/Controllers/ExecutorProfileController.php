@@ -45,4 +45,55 @@ class ExecutorProfileController extends Controller
         $completedCount = Order::where('executor_id', $profile->user_id)->where('status', 'Завершена')->count();
         return view('pages.executor_show', compact('profile', 'reviews', 'completedCount'));
     }
+
+    public function moderate(Request $request, $id)
+    {
+        if (!auth()->check() || auth()->user()->role != 2) {
+            abort(403);
+        }
+        $request->validate([
+            'status' => ['required', 'in:approved,rejected,blocked'],
+            'rejection_reason' => ['nullable', 'string', 'max:255'],
+        ]);
+        $profile = ExecutorProfile::findOrFail($id);
+        $profile->moderation_status = $request->status;
+        $profile->rejection_reason = $request->status == 'rejected' ? $request->rejection_reason : null;
+        $profile->save();
+        return back()->with('success', 'Статус профиля исполнителя обновлён');
+    }
+
+    public function saveProfile(Request $request)
+    {
+        if (!auth()->check() || auth()->user()->role != 1 || auth()->user()->is_blocked) {
+            abort(403);
+        }
+        $profile = ExecutorProfile::where('user_id', auth()->id())->first();
+        $request->validate([
+            'category_id' => ['required', 'exists:categories,id'],
+            'org_name' => ['nullable', 'string', 'max:255'],
+            'city' => ['required', 'string', 'max:255'],
+            'contacts' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+            'avatar' => [$profile ? 'nullable' : 'required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+        if (!$profile) {
+            $profile = new ExecutorProfile();
+            $profile->user_id = auth()->id();
+        }
+        $profile->category_id = $request->category_id;
+        $profile->org_name = $request->org_name;
+        $profile->city = $request->city;
+        $profile->contacts = $request->contacts;
+        $profile->description = $request->description;
+        if ($request->hasFile('avatar')) {
+            $file = $request->file('avatar');
+            $name = time() . '_' . $file->getClientOriginalName();
+            $file->move(public_path('uploads/avatars'), $name);
+            $profile->avatar_path = 'uploads/avatars/' . $name;
+        }
+        $profile->moderation_status = 'pending';
+        $profile->rejection_reason = null;
+        $profile->save();
+        return back()->with('success', 'Профиль сохранён и отправлен на модерацию');
+    }
 }

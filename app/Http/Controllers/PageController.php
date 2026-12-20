@@ -3,8 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\ContactMessage;
 use App\Models\ExecutorProfile;
+use App\Models\ExecutorService;
 use App\Models\Order;
+use App\Models\Service;
+use App\Models\User;
 
 class PageController extends Controller
 {
@@ -42,7 +46,11 @@ class PageController extends Controller
         if (!auth()->check()) {
             return redirect()->route('auth');
         }
-        return view('pages.cabinet');
+        $profile = ExecutorProfile::where('user_id', auth()->id())->first();
+        $categories = Category::where('is_active', true)->get();
+        $services = Service::where('is_active', true)->get();
+        $myServices = ExecutorService::where('user_id', auth()->id())->get();
+        return view('pages.cabinet', compact('profile', 'categories', 'services', 'myServices'));
     }
 
     public function admin()
@@ -50,6 +58,11 @@ class PageController extends Controller
         if (!auth()->check() || auth()->user()->role != 2) {
             abort(403);
         }
-        return view('admin.index');
+        $usersCount = User::count();
+        $categoriesCount = Category::count();
+        $servicesCount = Service::count();
+        $pendingExecutorsCount = ExecutorProfile::where('moderation_status', 'pending')->count();
+        $messages = ContactMessage::latest()->limit(10)->get();
+        return view('admin.index', compact('usersCount', 'categoriesCount', 'servicesCount', 'pendingExecutorsCount', 'messages'));
     }
 }

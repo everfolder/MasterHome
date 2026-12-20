@@ -33,17 +33,13 @@
                 @auth
                     @if(auth()->user()->role == 2)
                         <a href="{{ route('admin') }}" class="btn btn-outline-success btn-sm rounded-3">Админ-панель</a>
-                    @elseif(auth()->user()->role == 1)
-                        <a href="{{ route('cabinet') }}" class="btn btn-outline-success btn-sm rounded-3">Кабинет мастера</a>
-                    @else
-                        <a href="{{ route('cabinet') }}" class="btn btn-outline-success btn-sm rounded-3">Личный кабинет</a>
                     @endif
-                    <span class="d-inline-flex align-items-center gap-2 px-2">
+                    <a href="{{ route('cabinet') }}" class="d-inline-flex align-items-center gap-2 px-2 text-decoration-none text-dark">
                         <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold small text-secondary" style="width: 32px; height: 32px; background-color: #f0ece3;">
                             {{ mb_substr(auth()->user()->fio, 0, 2) }}
                         </span>
                         <span class="small fw-semibold">{{ auth()->user()->fio }}</span>
-                    </span>
+                    </a>
                     <form action="{{ route('logout') }}" method="POST" class="m-0">
                         @csrf
                         <button type="submit" class="btn btn-outline-secondary btn-sm rounded-3">Выйти</button>

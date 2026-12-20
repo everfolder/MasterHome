@@ -52,4 +52,58 @@ class ServiceController extends Controller
         $services = $query->paginate(9)->withQueryString();
         return view('pages.services', compact('services', 'categories', 'subcategories'));
     }
+
+    public function adminIndex()
+    {
+        if (!auth()->check() || auth()->user()->role != 2) {
+            abort(403);
+        }
+        $services = Service::all();
+        $subcategories = Subcategory::where('is_active', true)->get();
+        return view('admin.services', compact('services', 'subcategories'));
+    }
+
+    public function store(Request $request)
+    {
+        if (!auth()->check() || auth()->user()->role != 2) {
+            abort(403);
+        }
+        $request->validate([
+            'subcategory_id' => ['required', 'exists:subcategories,id'],
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+        ]);
+        $service = new Service();
+        $service->subcategory_id = $request->subcategory_id;
+        $service->title = $request->title;
+        $service->description = $request->description;
+        $service->save();
+        return back()->with('success', 'Вид услуги добавлен');
+    }
+
+    public function toggle($id)
+    {
+        if (!auth()->check() || auth()->user()->role != 2) {
+            abort(403);
+        }
+        $service = Service::findOrFail($id);
+        $service->is_active = !$service->is_active;
+        $service->save();
+        return back()->with('success', 'Статус услуги обновлён');
+    }
+
+    public function destroy($id)
+    {
+        if (!auth()->check() || auth()->user()->role != 2) {
+            abort(403);
+        }
+        $service = Service::findOrFail($id);
+        if ($service->executorServices()->count() > 0) {
+            $service->is_active = false;
+            $service->save();
+            return back()->with('success', 'Услуга используется исполнителями, она деактивирована');
+        }
+        $service->delete();
+        return back()->with('success', 'Вид услуги удалён');
+    }
 }

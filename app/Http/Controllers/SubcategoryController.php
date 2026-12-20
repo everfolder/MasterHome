@@ -7,59 +7,45 @@ use Illuminate\Http\Request;
 
 class SubcategoryController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        //
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        if (!auth()->check() || auth()->user()->role != 2) {
+            abort(403);
+        }
+        $request->validate([
+            'category_id' => ['required', 'exists:categories,id'],
+            'title' => ['required', 'string', 'max:255'],
+        ]);
+        $sub = new Subcategory();
+        $sub->category_id = $request->category_id;
+        $sub->title = $request->title;
+        $sub->save();
+        return back()->with('success', 'Подкатегория добавлена');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Subcategory $subcategory)
+    public function toggle($id)
     {
-        //
+        if (!auth()->check() || auth()->user()->role != 2) {
+            abort(403);
+        }
+        $sub = Subcategory::findOrFail($id);
+        $sub->is_active = !$sub->is_active;
+        $sub->save();
+        return back()->with('success', 'Статус подкатегории обновлён');
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Subcategory $subcategory)
+    public function destroy($id)
     {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Subcategory $subcategory)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Subcategory $subcategory)
-    {
-        //
+        if (!auth()->check() || auth()->user()->role != 2) {
+            abort(403);
+        }
+        $sub = Subcategory::findOrFail($id);
+        if ($sub->services()->count() > 0 || $sub->orders()->count() > 0) {
+            $sub->is_active = false;
+            $sub->save();
+            return back()->with('success', 'Есть связанные записи, подкатегория деактивирована');
+        }
+        $sub->delete();
+        return back()->with('success', 'Подкатегория удалена');
     }
 }
