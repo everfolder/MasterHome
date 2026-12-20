@@ -2,64 +2,54 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
+use App\Models\ExecutorProfile;
+use App\Models\ExecutorService;
 use App\Models\Service;
+use App\Models\Subcategory;
+use App\Models\User;
 use Illuminate\Http\Request;
 
 class ServiceController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request)
     {
-        //
-    }
+        $categories = Category::where('is_active', true)->get();
+        $subcategories = Subcategory::where('is_active', true)->get();
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
+        $approvedUserIds = ExecutorProfile::where('moderation_status', 'approved')->pluck('user_id');
+        $activeUserIds = User::where('is_blocked', false)->whereIn('id', $approvedUserIds)->pluck('id');
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
+        $query = ExecutorService::whereIn('user_id', $activeUserIds);
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Service $service)
-    {
-        //
-    }
+        if ($request->q) {
+            $serviceIds = Service::where('title', 'like', '%' . $request->q . '%')->pluck('id');
+            $query->where(function ($q) use ($request, $serviceIds) {
+                $q->where('description', 'like', '%' . $request->q . '%')
+                    ->orWhereIn('service_id', $serviceIds);
+            });
+        }
+        if ($request->category_id) {
+            $subIds = Subcategory::where('category_id', $request->category_id)->pluck('id');
+            $serviceIds = Service::whereIn('subcategory_id', $subIds)->pluck('id');
+            $query->whereIn('service_id', $serviceIds);
+        }
+        if ($request->subcategory_id) {
+            $serviceIds = Service::where('subcategory_id', $request->subcategory_id)->pluck('id');
+            $query->whereIn('service_id', $serviceIds);
+        }
+        if ($request->city) {
+            $cityUserIds = ExecutorProfile::where('city', 'like', '%' . $request->city . '%')->pluck('user_id');
+            $query->whereIn('user_id', $cityUserIds);
+        }
+        if ($request->price_min) {
+            $query->where('min_price', '>=', $request->price_min);
+        }
+        if ($request->price_max) {
+            $query->where('min_price', '<=', $request->price_max);
+        }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Service $service)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Service $service)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Service $service)
-    {
-        //
+        $services = $query->paginate(9)->withQueryString();
+        return view('pages.services', compact('services', 'categories', 'subcategories'));
     }
 }

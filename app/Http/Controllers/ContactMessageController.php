@@ -7,59 +7,20 @@ use Illuminate\Http\Request;
 
 class ContactMessageController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        //
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(ContactMessage $contactMessage)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(ContactMessage $contactMessage)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, ContactMessage $contactMessage)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(ContactMessage $contactMessage)
-    {
-        //
+        $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'subject' => ['required', 'string', 'max:255'],
+            'message' => ['required', 'string'],
+        ]);
+        $msg = new ContactMessage();
+        $msg->name = $request->name;
+        $msg->email = $request->email;
+        $msg->subject = $request->subject;
+        $msg->message = $request->message;
+        $msg->save();
+        return back()->with('success', 'Ваше сообщение отправлено! Мы свяжемся с вами в ближайшее время.');
     }
 }
