@@ -25,4 +25,14 @@ class Order extends Model
     {
         return $this->belongsTo(Subcategory::class);
     }
+
+    public function proposals()
+    {
+        return $this->hasMany(Proposals::class);
+    }
+
+    public function review()
+    {
+        return $this->hasOne(Reviews::class);
+    }
 }

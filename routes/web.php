@@ -4,9 +4,15 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\ExecutorProfileController;
 use App\Http\Controllers\ExecutorServiceController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\PortfolioImageController;
+use App\Http\Controllers\ProposalsController;
+use App\Http\Controllers\ReviewsController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SubcategoryController;
+use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TicketMessageController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,13 +29,31 @@ Route::post('/registration', [UserController::class, 'register'])->name('registe
 
 Route::get('/auth', [PageController::class, 'auth'])->name('auth');
 Route::post('/auth', [UserController::class, 'login'])->name('login');
-
 Route::post('/logout', [UserController::class, 'logout'])->name('logout');
 
 Route::get('/cabinet', [PageController::class, 'cabinet'])->name('cabinet');
+Route::post('/cabinet/user', [UserController::class, 'updateProfile'])->name('cabinet.user.update');
 Route::post('/cabinet/profile', [ExecutorProfileController::class, 'saveProfile'])->name('cabinet.profile.save');
+Route::post('/cabinet/portfolio', [PortfolioImageController::class, 'store'])->name('cabinet.portfolio.store');
+Route::delete('/cabinet/portfolio/{id}', [PortfolioImageController::class, 'destroy'])->name('cabinet.portfolio.destroy');
 Route::post('/cabinet/services', [ExecutorServiceController::class, 'store'])->name('cabinet.services.store');
 Route::delete('/cabinet/services/{id}', [ExecutorServiceController::class, 'destroy'])->name('cabinet.services.destroy');
+
+Route::post('/orders/{orderId}/proposals', [ProposalsController::class, 'store'])->name('proposals.store');
+Route::post('/proposals/{id}/update', [ProposalsController::class, 'update'])->name('proposals.update');
+Route::post('/proposals/{id}/withdraw', [ProposalsController::class, 'withdraw'])->name('proposals.withdraw');
+Route::post('/proposals/{id}/accept', [ProposalsController::class, 'accept'])->name('proposals.accept');
+
+Route::post('/orders/{orderId}/reviews', [ReviewsController::class, 'store'])->name('reviews.store');
+
+Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+Route::post('/notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
+Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.readAll');
+
+Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
+Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
+Route::get('/tickets/{id}', [TicketController::class, 'show'])->name('tickets.show');
+Route::post('/tickets/{ticketId}/messages', [TicketMessageController::class, 'store'])->name('tickets.messages.store');
 
 Route::get('/admin', [PageController::class, 'admin'])->name('admin');
 Route::get('/admin/categories', [CategoryController::class, 'adminIndex'])->name('admin.categories');
@@ -49,3 +73,9 @@ Route::delete('/admin/services/{id}', [ServiceController::class, 'destroy'])->na
 Route::get('/admin/users', [UserController::class, 'adminIndex'])->name('admin.users');
 Route::post('/admin/users/{id}/toggle', [UserController::class, 'toggleBlock'])->name('admin.users.toggle');
 Route::post('/admin/executors/{id}/moderate', [ExecutorProfileController::class, 'moderate'])->name('admin.executors.moderate');
+
+Route::get('/admin/reviews', [ReviewsController::class, 'adminIndex'])->name('admin.reviews');
+Route::post('/admin/reviews/{id}/toggle', [ReviewsController::class, 'toggleHide'])->name('admin.reviews.toggle');
+
+Route::get('/admin/tickets', [TicketController::class, 'adminIndex'])->name('admin.tickets');
+Route::post('/admin/tickets/{id}/status', [TicketController::class, 'updateStatus'])->name('admin.tickets.status');

@@ -59,6 +59,7 @@ class ExecutorProfileController extends Controller
         $profile->moderation_status = $request->status;
         $profile->rejection_reason = $request->status == 'rejected' ? $request->rejection_reason : null;
         $profile->save();
+        NotificationController::notify($profile->user_id, 'moderation', 'Статус модерации вашего профиля изменён на: ' . $profile->moderation_status);
         return back()->with('success', 'Статус профиля исполнителя обновлён');
     }
 

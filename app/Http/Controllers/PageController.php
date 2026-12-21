@@ -7,8 +7,10 @@ use App\Models\ContactMessage;
 use App\Models\ExecutorProfile;
 use App\Models\ExecutorService;
 use App\Models\Order;
+use App\Models\Reviews;
 use App\Models\Service;
 use App\Models\User;
+use Illuminate\Http\Request;
 
 class PageController extends Controller
 {
@@ -53,16 +55,47 @@ class PageController extends Controller
         return view('pages.cabinet', compact('profile', 'categories', 'services', 'myServices'));
     }
 
-    public function admin()
+    public function admin(Request $request)
     {
         if (!auth()->check() || auth()->user()->role != 2) {
             abort(403);
         }
-        $usersCount = User::count();
-        $categoriesCount = Category::count();
-        $servicesCount = Service::count();
+        $period = $request->period ?: 'all';
+        $fromDate = null;
+        if ($period == 'month') {
+            $fromDate = now()->startOfMonth();
+        } elseif ($period == '3months') {
+            $fromDate = now()->subMonths(3);
+        } elseif ($period == '6months') {
+            $fromDate = now()->subMonths(6);
+        } elseif ($period == 'year') {
+            $fromDate = now()->startOfYear();
+        }
+
+        $customersCount = User::where('role', 0)->when($fromDate, fn($q) => $q->where('created_at', '>=', $fromDate))->count();
+        $executorsCount = User::where('role', 1)->when($fromDate, fn($q) => $q->where('created_at', '>=', $fromDate))->count();
+        $approvedExecutorsCount = ExecutorProfile::where('moderation_status', 'approved')->when($fromDate, fn($q) => $q->where('created_at', '>=', $fromDate))->count();
         $pendingExecutorsCount = ExecutorProfile::where('moderation_status', 'pending')->count();
+
+        $ordersQuery = Order::when($fromDate, fn($q) => $q->where('created_at', '>=', $fromDate));
+        $totalOrders = (clone $ordersQuery)->count();
+        $openOrders = (clone $ordersQuery)->where('status', 'Открыта')->count();
+        $activeOrders = (clone $ordersQuery)->whereIn('status', ['В работе', 'На проверке'])->count();
+        $completedOrders = (clone $ordersQuery)->where('status', 'Завершена')->count();
+        $cancelledOrders = (clone $ordersQuery)->where('status', 'Отменена')->count();
+
+        $avgRating = round(Reviews::where('is_hidden', false)->when($fromDate, fn($q) => $q->where('created_at', '>=', $fromDate))->avg('rating') ?? 0, 1);
+        $popularCategories = Category::withCount(['orders' => function ($q) use ($fromDate) {
+            if ($fromDate) {
+                $q->where('created_at', '>=', $fromDate);
+            }
+        }])->orderByDesc('orders_count')->limit(5)->get();
+
         $messages = ContactMessage::latest()->limit(10)->get();
-        return view('admin.index', compact('usersCount', 'categoriesCount', 'servicesCount', 'pendingExecutorsCount', 'messages'));
+        return view('admin.index', compact(
+            'period', 'customersCount', 'executorsCount', 'approvedExecutorsCount', 'pendingExecutorsCount',
+            'totalOrders', 'openOrders', 'activeOrders', 'completedOrders', 'cancelledOrders',
+            'avgRating', 'popularCategories', 'messages'
+        ));
     }
 }

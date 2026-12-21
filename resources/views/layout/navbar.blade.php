@@ -31,6 +31,16 @@
             </ul>
             <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
                 @auth
+                    @php
+                        $unreadCount = \App\Models\Notification::where('user_id', auth()->id())->where('is_read', false)->count();
+                    @endphp
+                    <a href="{{ route('notifications.index') }}" class="btn btn-outline-secondary btn-sm rounded-3 position-relative" title="Уведомления">
+                        🔔
+                        @if($unreadCount > 0)
+                            <span class="badge bg-danger rounded-pill">{{ $unreadCount }}</span>
+                        @endif
+                    </a>
+                    <a href="{{ route('tickets.index') }}" class="btn btn-outline-secondary btn-sm rounded-3">Поддержка</a>
                     @if(auth()->user()->role == 2)
                         <a href="{{ route('admin') }}" class="btn btn-outline-success btn-sm rounded-3">Админ-панель</a>
                     @endif

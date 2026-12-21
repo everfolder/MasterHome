@@ -2,64 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Ticket;
 use App\Models\TicketMessage;
 use Illuminate\Http\Request;
 
 class TicketMessageController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function store(Request $request, $ticketId)
     {
-        //
-    }
+        if (!auth()->check()) {
+            return redirect()->route('auth');
+        }
+        $ticket = Ticket::findOrFail($ticketId);
+        if (auth()->user()->role != 2 && $ticket->user_id != auth()->id()) {
+            abort(403);
+        }
+        if ($ticket->status == 'closed') {
+            return back()->with('error', 'Обращение закрыто, отправка сообщений невозможна');
+        }
+        $request->validate([
+            'message' => ['required', 'string'],
+        ]);
+        $msg = new TicketMessage();
+        $msg->user_id = auth()->id();
+        $msg->ticket_id = $ticket->id;
+        $msg->message = $request->message;
+        $msg->save();
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(TicketMessage $ticketMessage)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(TicketMessage $ticketMessage)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, TicketMessage $ticketMessage)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(TicketMessage $ticketMessage)
-    {
-        //
+        if (auth()->user()->role == 2) {
+            NotificationController::notify($ticket->user_id, 'ticket', 'Администратор ответил на обращение «' . $ticket->subject . '»');
+        }
+        return back()->with('success', 'Сообщение отправлено');
     }
 }
