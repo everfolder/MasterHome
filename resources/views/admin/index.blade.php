@@ -50,6 +50,9 @@
         <div class="col-lg-6">
             <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
                 <h5 class="fw-bold mb-3">Статистика по заявкам (всего: {{ $totalOrders }})</h5>
+                <div class="mb-3" style="max-height: 240px;">
+                    <canvas id="ordersChart"></canvas>
+                </div>
                 @php $maxOrd = max($totalOrders, 1); @endphp
                 <div class="mb-2 small">
                     <div class="d-flex justify-content-between"><span>Открытые</span><strong>{{ $openOrders }}</strong></div>
@@ -72,6 +75,9 @@
         <div class="col-lg-6">
             <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
                 <h5 class="fw-bold mb-3">Популярные категории</h5>
+                <div class="mb-3" style="max-height: 240px;">
+                    <canvas id="categoriesChart"></canvas>
+                </div>
                 @forelse($popularCategories as $cat)
                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
                         <span>{{ $cat->title }}</span>
@@ -83,6 +89,41 @@
             </div>
         </div>
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        if (typeof Chart !== 'undefined') {
+            new Chart(document.getElementById('ordersChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Открытые', 'Активные', 'Завершённые', 'Отменённые'],
+                    datasets: [{
+                        data: [{{ $openOrders }}, {{ $activeOrders }}, {{ $completedOrders }}, {{ $cancelledOrders }}],
+                        backgroundColor: ['#198754', '#0d6efd', '#0dcaf0', '#6c757d']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            new Chart(document.getElementById('categoriesChart'), {
+                type: 'bar',
+                data: {
+                    labels: @json($popularCategories->pluck('title')),
+                    datasets: [{
+                        label: 'Заявок',
+                        data: @json($popularCategories->pluck('orders_count')),
+                        backgroundColor: '#108a65',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                }
+            });
+        }
+    </script>
 
     <div class="card border-0 shadow-sm rounded-4 p-4">
         <h5 class="fw-bold mb-3">Последние обращения с формы контактов</h5>

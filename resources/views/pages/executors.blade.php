@@ -33,6 +33,26 @@
                         <label class="form-label small text-muted fw-semibold">ГОРОД</label>
                         <input type="text" name="city" class="form-control form-control-sm" value="{{ request('city') }}" placeholder="Нижний Новгород">
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted fw-semibold">РЕЙТИНГ</label>
+                        <select name="rating_min" class="form-select form-select-sm">
+                            <option value="">Любой</option>
+                            <option value="4.5" {{ request('rating_min') == '4.5' ? 'selected' : '' }}>от 4.5 ★</option>
+                            <option value="4" {{ request('rating_min') == '4' ? 'selected' : '' }}>от 4 ★</option>
+                            <option value="3" {{ request('rating_min') == '3' ? 'selected' : '' }}>от 3 ★</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted fw-semibold">СТОИМОСТЬ, ₽</label>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <input type="number" name="price_min" class="form-control form-control-sm" value="{{ request('price_min') }}" placeholder="От">
+                            </div>
+                            <div class="col-6">
+                                <input type="number" name="price_max" class="form-control form-control-sm" value="{{ request('price_max') }}" placeholder="До">
+                            </div>
+                        </div>
+                    </div>
                     <button type="submit" class="btn btn-brand btn-sm w-100 mb-2 py-2">Применить</button>
                     <a href="{{ route('executors') }}" class="btn btn-outline-secondary btn-sm w-100 py-2">Сбросить</a>
                 </form>
@@ -49,10 +69,14 @@
                 <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
                     <div class="row align-items-center g-3">
                         <div class="col-auto">
-                            <div class="rounded-3 d-flex align-items-center justify-content-center fw-bold fs-4 text-secondary"
-                                 style="width: 84px; height: 84px; background: linear-gradient(135deg, #e7efe9, #f5efe6);">
-                                {{ mb_substr($exec->user->fio, 0, 2) }}
-                            </div>
+                            @if($exec->avatar_path)
+                                <img src="{{ asset($exec->avatar_path) }}" class="rounded-3 border" style="width: 84px; height: 84px; object-fit: cover;" alt="{{ $exec->org_name ?: $exec->user->fio }}">
+                            @else
+                                <div class="rounded-3 d-flex align-items-center justify-content-center fw-bold fs-4 text-secondary"
+                                     style="width: 84px; height: 84px; background: linear-gradient(135deg, #e7efe9, #f5efe6);">
+                                    {{ mb_substr($exec->user->fio, 0, 2) }}
+                                </div>
+                            @endif
                         </div>
                         <div class="col">
                             <div class="d-flex align-items-center gap-2 mb-1">

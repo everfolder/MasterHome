@@ -16,6 +16,9 @@ class UserController extends Controller
             'phone' => ['required', 'unique:users,phone', 'regex:/^[0-9]+$/'],
             'email' => ['required', 'email', 'unique:users,email'],
             'role' => ['required', 'in:0,1'],
+            'org_name' => ['nullable', 'string', 'max:255'],
+            'city' => ['required_if:role,1', 'nullable', 'string', 'max:255'],
+            'category_id' => ['required_if:role,1', 'nullable', 'exists:categories,id'],
             'password' => ['required', 'min:6'],
             'password_repeat' => ['required', 'same:password'],
             'rules' => ['accepted'],
@@ -29,6 +32,19 @@ class UserController extends Controller
         $user->role = $request->role;
         $user->password = md5($request->password);
         $user->save();
+
+        if ($user->role == 1) {
+            $profile = new \App\Models\ExecutorProfile();
+            $profile->user_id = $user->id;
+            $profile->category_id = $request->category_id;
+            $profile->org_name = $request->org_name;
+            $profile->city = $request->city;
+            $profile->description = '';
+            $profile->contacts = $user->phone;
+            $profile->avatar_path = '';
+            $profile->moderation_status = 'pending';
+            $profile->save();
+        }
 
         Auth::login($user);
 
@@ -89,6 +105,47 @@ class UserController extends Controller
         $user = User::findOrFail($id);
         $user->is_blocked = !$user->is_blocked;
         $user->save();
+        NotificationController::notify($user->id, 'account', $user->is_blocked ? 'Ваш аккаунт заблокирован администратором' : 'Ваш аккаунт разблокирован администратором');
         return back()->with('success', 'Статус пользователя обновлён');
+    }
+
+    public function adminUpdate(Request $request, $id)
+    {
+        if (!auth()->check() || auth()->user()->role != 2) {
+            abort(403);
+        }
+        $user = User::findOrFail($id);
+        $request->validate([
+            'fio' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'unique:users,phone,' . $user->id],
+            'email' => ['required', 'email', 'unique:users,email,' . $user->id],
+        ]);
+        $user->fio = $request->fio;
+        $user->phone = $request->phone;
+        $user->email = $request->email;
+        $user->save();
+        return back()->with('success', 'Данные пользователя обновлены');
+    }
+
+    public function updateProfile(Request $request)
+    {
+        if (!auth()->check() || auth()->user()->is_blocked) {
+            abort(403);
+        }
+        $user = User::findOrFail(auth()->id());
+        $request->validate([
+            'fio' => ['required', 'regex:/^[А-Яа-яЁё\s-]+$/u'],
+            'phone' => ['required', 'unique:users,phone,' . $user->id, 'regex:/^[0-9]+$/'],
+            'email' => ['required', 'email', 'unique:users,email,' . $user->id],
+            'password' => ['nullable', 'min:6'],
+        ]);
+        $user->fio = $request->fio;
+        $user->phone = $request->phone;
+        $user->email = $request->email;
+        if ($request->password) {
+            $user->password = md5($request->password);
+        }
+        $user->save();
+        return back()->with('success', 'Личные данные обновлены');
     }
 }

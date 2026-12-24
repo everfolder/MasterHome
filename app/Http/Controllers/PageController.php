@@ -16,9 +16,34 @@ class PageController extends Controller
 {
     public function home()
     {
-        $categories = Category::where('is_active', true)->limit(4)->get();
+        $categories = Category::where('is_active', true)
+            ->withCount(['orders as completed_orders_count' => fn($q) => $q->where('status', 'Завершена')])
+            ->orderByDesc('completed_orders_count')
+            ->limit(4)
+            ->get();
         $allCategories = Category::where('is_active', true)->get();
-        $executors = ExecutorProfile::where('moderation_status', 'approved')->limit(3)->get();
+
+        $activeUserIds = User::where('is_blocked', false)->pluck('id');
+        $completedByExecutor = Order::where('status', 'Завершена')
+            ->whereNotNull('executor_id')
+            ->selectRaw('executor_id, COUNT(*) as cnt')
+            ->groupBy('executor_id')
+            ->pluck('cnt', 'executor_id');
+
+        $executors = ExecutorProfile::with(['user.reviewsReceived', 'user.executorServices', 'category'])
+            ->where('moderation_status', 'approved')
+            ->whereIn('user_id', $activeUserIds)
+            ->get()
+            ->sortByDesc(function ($exec) use ($completedByExecutor) {
+                $reviews = $exec->user ? $exec->user->reviewsReceived->where('is_hidden', false) : collect();
+                $avgRating = round($reviews->avg('rating') ?? 0, 2);
+                $positiveCount = $reviews->where('rating', '>=', 4)->count();
+                $completedCount = (int) ($completedByExecutor[$exec->user_id] ?? 0);
+                return [$avgRating, $positiveCount, $completedCount];
+            })
+            ->take(3)
+            ->values();
+
         $orders = Order::where('status', 'Открыта')->where('is_blocked', false)->latest()->limit(3)->get();
         return view('pages.home', ['categories' => $categories, 'allCategories' => $allCategories, 'executors' => $executors, 'orders' => $orders]);
     }
@@ -40,7 +65,8 @@ class PageController extends Controller
 
     public function registration()
     {
-        return view('pages.registration');
+        $categories = Category::where('is_active', true)->get();
+        return view('pages.registration', ['categories' => $categories]);
     }
 
     public function cabinet(Request $request)
@@ -50,6 +76,7 @@ class PageController extends Controller
         }
         $profile = ExecutorProfile::where('user_id', auth()->id())->first();
         $categories = Category::where('is_active', true)->get();
+        $subcategories = \App\Models\Subcategory::where('is_active', true)->get();
         $services = Service::where('is_active', true)->get();
         $myServices = ExecutorService::where('user_id', auth()->id())->get();
 
@@ -59,9 +86,29 @@ class PageController extends Controller
         }
         $myOrders = $ordersQuery->latest()->get();
         $executorOrders = Order::where('executor_id', auth()->id())->latest()->get();
-        $openOrders = Order::whereIn('status', ['Открыта', 'Выбор исполнителя'])->where('is_blocked', false)->latest()->get();
 
-        return view('pages.cabinet', ['profile' => $profile, 'categories' => $categories, 'services' => $services, 'myServices' => $myServices, 'myOrders' => $myOrders, 'executorOrders' => $executorOrders, 'openOrders' => $openOrders]);
+        $openOrdersQuery = Order::where('status', 'Открыта')->where('is_blocked', false);
+        if ($request->order_category_id) {
+            $openOrdersQuery->where('category_id', $request->order_category_id);
+        }
+        if ($request->order_subcategory_id) {
+            $openOrdersQuery->where('subcategory_id', $request->order_subcategory_id);
+        }
+        if ($request->order_city) {
+            $openOrdersQuery->where('city', 'like', '%' . $request->order_city . '%');
+        }
+        if ($request->order_budget_min) {
+            $openOrdersQuery->where('budget_max', '>=', $request->order_budget_min);
+        }
+        if ($request->order_budget_max) {
+            $openOrdersQuery->where('budget_min', '<=', $request->order_budget_max);
+        }
+        if ($request->order_date) {
+            $openOrdersQuery->whereDate('created_at', $request->order_date);
+        }
+        $openOrders = $openOrdersQuery->latest()->get();
+
+        return view('pages.cabinet', ['profile' => $profile, 'categories' => $categories, 'subcategories' => $subcategories, 'services' => $services, 'myServices' => $myServices, 'myOrders' => $myOrders, 'executorOrders' => $executorOrders, 'openOrders' => $openOrders]);
     }
 
     public function admin(Request $request)

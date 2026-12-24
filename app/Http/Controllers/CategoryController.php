@@ -41,6 +41,29 @@ class CategoryController extends Controller
         return back()->with('success', 'Категория добавлена');
     }
 
+    public function update(Request $request, $id)
+    {
+        if (!auth()->check() || auth()->user()->role != 2) {
+            abort(403);
+        }
+        $category = Category::findOrFail($id);
+        $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+        $category->title = $request->title;
+        $category->description = $request->description;
+        if ($request->hasFile('image')) {
+            $file = $request->file('image');
+            $name = time() . '_' . $file->getClientOriginalName();
+            $file->move(public_path('uploads/categories'), $name);
+            $category->image_path = 'uploads/categories/' . $name;
+        }
+        $category->save();
+        return back()->with('success', 'Категория обновлена');
+    }
+
     public function toggle($id)
     {
         if (!auth()->check() || auth()->user()->role != 2) {

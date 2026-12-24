@@ -53,6 +53,15 @@ class ServiceController extends Controller
         return view('pages.services', ['services' => $services, 'categories' => $categories, 'subcategories' => $subcategories]);
     }
 
+    public function show($id)
+    {
+        $service = Service::findOrFail($id);
+        $approvedUserIds = ExecutorProfile::where('moderation_status', 'approved')->pluck('user_id');
+        $activeUserIds = User::where('is_blocked', false)->whereIn('id', $approvedUserIds)->pluck('id');
+        $offers = ExecutorService::where('service_id', $service->id)->whereIn('user_id', $activeUserIds)->get();
+        return view('pages.service_show', ['service' => $service, 'offers' => $offers]);
+    }
+
     public function adminIndex()
     {
         if (!auth()->check() || auth()->user()->role != 2) {
@@ -79,6 +88,24 @@ class ServiceController extends Controller
         $service->description = $request->description;
         $service->save();
         return back()->with('success', 'Вид услуги добавлен');
+    }
+
+    public function update(Request $request, $id)
+    {
+        if (!auth()->check() || auth()->user()->role != 2) {
+            abort(403);
+        }
+        $service = Service::findOrFail($id);
+        $request->validate([
+            'subcategory_id' => ['required', 'exists:subcategories,id'],
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+        ]);
+        $service->subcategory_id = $request->subcategory_id;
+        $service->title = $request->title;
+        $service->description = $request->description;
+        $service->save();
+        return back()->with('success', 'Вид услуги обновлён');
     }
 
     public function toggle($id)

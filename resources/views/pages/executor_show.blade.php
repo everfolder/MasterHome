@@ -14,10 +14,14 @@
     <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
         <div class="row align-items-center g-3">
             <div class="col-auto">
-                <div class="rounded-4 d-flex align-items-center justify-content-center fw-bold fs-2 text-secondary"
-                     style="width: 96px; height: 96px; background: linear-gradient(135deg, #e7efe9, #f5efe6);">
-                    {{ mb_substr($profile->user->fio, 0, 2) }}
-                </div>
+                @if($profile->avatar_path)
+                    <img src="{{ asset($profile->avatar_path) }}" class="rounded-4 border" style="width: 96px; height: 96px; object-fit: cover;" alt="{{ $profile->org_name ?: $profile->user->fio }}">
+                @else
+                    <div class="rounded-4 d-flex align-items-center justify-content-center fw-bold fs-2 text-secondary"
+                         style="width: 96px; height: 96px; background: linear-gradient(135deg, #e7efe9, #f5efe6);">
+                        {{ mb_substr($profile->user->fio, 0, 2) }}
+                    </div>
+                @endif
             </div>
             <div class="col">
                 <div class="text-uppercase small fw-bold text-brand mb-1">Проверенный исполнитель</div>

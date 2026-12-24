@@ -64,10 +64,21 @@
                                 <input type="text" name="org_name" id="org_name" class="form-control form-control-sm"
                                        value="{{ old('org_name') }}">
                             </div>
-                            <div>
-                                <label for="city" class="form-label small">Город</label>
+                            <div class="mb-2">
+                                <label for="city" class="form-label small">Город *</label>
                                 <input type="text" name="city" id="city" class="form-control form-control-sm"
                                        value="{{ old('city') }}">
+                            </div>
+                            <div>
+                                <label for="category_id" class="form-label small">Основная категория услуг *</label>
+                                <select name="category_id" id="category_id" class="form-select form-select-sm">
+                                    <option value="">Выберите категорию</option>
+                                    @foreach($categories as $category)
+                                        <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
+                                            {{ $category->title }}
+                                        </option>
+                                    @endforeach
+                                </select>
                             </div>
                         </div>
 
@@ -104,9 +115,14 @@
 <script>
     const roleSelect = document.getElementById('role');
     const executorFields = document.getElementById('executor-fields');
+    const cityInput = document.getElementById('city');
+    const categorySelect = document.getElementById('category_id');
 
     function toggleExecutorFields() {
-        executorFields.style.display = roleSelect.value === '1' ? 'block' : 'none';
+        const isExecutor = roleSelect.value === '1';
+        executorFields.style.display = isExecutor ? 'block' : 'none';
+        cityInput.required = isExecutor;
+        categorySelect.required = isExecutor;
     }
 
     roleSelect.addEventListener('change', toggleExecutorFields);

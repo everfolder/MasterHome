@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\ExecutorProfile;
+use App\Models\ExecutorService;
 use App\Models\Order;
 use App\Models\Reviews;
 use App\Models\User;
@@ -29,6 +30,22 @@ class ExecutorProfileController extends Controller
             $query->where(function ($q) use ($request, $userIds) {
                 $q->where('org_name', 'like', '%' . $request->q . '%')->orWhere('description', 'like', '%' . $request->q . '%')->orWhereIn('user_id', $userIds);
             });
+        }
+        if ($request->rating_min) {
+            $ratedUserIds = Reviews::where('is_hidden', false)
+                ->select('executor_id')
+                ->groupBy('executor_id')
+                ->havingRaw('AVG(rating) >= ?', [(float) $request->rating_min])
+                ->pluck('executor_id');
+            $query->whereIn('user_id', $ratedUserIds);
+        }
+        if ($request->price_min) {
+            $priceUserIds = ExecutorService::where('min_price', '>=', $request->price_min)->pluck('user_id');
+            $query->whereIn('user_id', $priceUserIds);
+        }
+        if ($request->price_max) {
+            $priceUserIds = ExecutorService::where('min_price', '<=', $request->price_max)->pluck('user_id');
+            $query->whereIn('user_id', $priceUserIds);
         }
 
         $executors = $query->paginate(9)->withQueryString();
@@ -72,7 +89,7 @@ class ExecutorProfileController extends Controller
             'city' => ['required', 'string', 'max:255'],
             'contacts' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
-            'avatar' => [$profile ? 'nullable' : 'required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'avatar' => [($profile && $profile->avatar_path) ? 'nullable' : 'required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
         if (!$profile) {
             $profile = new ExecutorProfile();

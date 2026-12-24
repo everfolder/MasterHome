@@ -61,8 +61,8 @@
                             <textarea name="description" rows="3" class="form-control" required>{{ old('description', $profile->description ?? '') }}</textarea>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label small fw-semibold">Фото профиля {{ $profile ? '(если хотите заменить)' : '*' }}</label>
-                            <input type="file" name="avatar" class="form-control form-control-sm" {{ $profile ? '' : 'required' }}>
+                            <label class="form-label small fw-semibold">Фото профиля {{ ($profile && $profile->avatar_path) ? '(если хотите заменить)' : '*' }}</label>
+                            <input type="file" name="avatar" class="form-control form-control-sm" {{ ($profile && $profile->avatar_path) ? '' : 'required' }}>
                         </div>
                         <button type="submit" class="btn btn-brand w-100">Сохранить и отправить на модерацию</button>
                     </form>
@@ -85,7 +85,7 @@
                         <div class="row">
                             <div class="col-md-6 mb-2">
                                 <label class="form-label small fw-semibold">Минимальная цена, ₽ *</label>
-                                <input type="number" name="min_price" class="form-control" required>
+                                <input type="number" name="min_price" min="0" class="form-control" required>
                             </div>
                             <div class="col-md-6 mb-2">
                                 <label class="form-label small fw-semibold">Единица измерения *</label>
@@ -107,16 +107,51 @@
                 <div class="card border-0 shadow-sm rounded-4 p-4">
                     <h5 class="fw-bold mb-3">Мои услуги ({{ $myServices->count() }})</h5>
                     @forelse($myServices as $ms)
-                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom small gap-2">
-                            <div>
-                                <div class="fw-bold">{{ $ms->service->title ?? 'Услуга' }}</div>
-                                <div class="text-muted">от {{ number_format($ms->min_price, 0, '.', ' ') }} ₽ / {{ $ms->unit }}</div>
+                        <div class="py-2 border-bottom small">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <div>
+                                    <div class="fw-bold">{{ $ms->service->title ?? 'Услуга' }}</div>
+                                    <div class="text-muted">от {{ number_format($ms->min_price, 0, '.', ' ') }} ₽ / {{ $ms->unit }}</div>
+                                </div>
+                                <div class="d-flex gap-1 flex-shrink-0">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse" data-bs-target="#editMySrv{{ $ms->id }}">Изменить</button>
+                                    <form action="{{ route('cabinet.services.destroy', $ms->id) }}" method="POST" onsubmit="return confirm('Удалить услугу?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
+                                    </form>
+                                </div>
                             </div>
-                            <form action="{{ route('cabinet.services.destroy', $ms->id) }}" method="POST" onsubmit="return confirm('Удалить услугу?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
-                            </form>
+                            <div class="collapse mt-2" id="editMySrv{{ $ms->id }}">
+                                <form action="{{ route('cabinet.services.update', $ms->id) }}" method="POST" enctype="multipart/form-data" class="p-2 bg-light rounded-3">
+                                    @csrf
+                                    @method('PUT')
+                                    <div class="row g-2">
+                                        <div class="col-12">
+                                            <select name="service_id" class="form-select form-select-sm" required>
+                                                @foreach($services as $srv)
+                                                    <option value="{{ $srv->id }}" {{ $ms->service_id == $srv->id ? 'selected' : '' }}>{{ $srv->title }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-6">
+                                            <input type="number" name="min_price" class="form-control form-control-sm" value="{{ $ms->min_price }}" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <input type="text" name="unit" class="form-control form-control-sm" value="{{ $ms->unit }}" required>
+                                        </div>
+                                        <div class="col-12">
+                                            <textarea name="description" rows="2" class="form-control form-control-sm" required>{{ $ms->description }}</textarea>
+                                        </div>
+                                        <div class="col-8">
+                                            <input type="file" name="image" class="form-control form-control-sm">
+                                        </div>
+                                        <div class="col-4">
+                                            <button type="submit" class="btn btn-brand btn-sm w-100">Сохранить</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
                         </div>
                     @empty
                         <p class="text-muted small mb-0">Вы пока не добавили ни одной услуги.</p>
@@ -171,6 +206,45 @@
 
                 <div class="card border-0 shadow-sm rounded-4 p-4">
                     <h5 class="fw-bold mb-3">Открытые заявки заказчиков ({{ $openOrders->count() }})</h5>
+                    <form action="{{ route('cabinet') }}" method="GET" class="row g-2 align-items-end mb-3 p-3 bg-light rounded-3">
+                        <div class="col-md-2">
+                            <label class="form-label small text-muted mb-1">Категория</label>
+                            <select name="order_category_id" class="form-select form-select-sm">
+                                <option value="">Все</option>
+                                @foreach($categories as $cat)
+                                    <option value="{{ $cat->id }}" {{ request('order_category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->title }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small text-muted mb-1">Подкатегория</label>
+                            <select name="order_subcategory_id" class="form-select form-select-sm">
+                                <option value="">Все</option>
+                                @foreach($subcategories as $sub)
+                                    <option value="{{ $sub->id }}" {{ request('order_subcategory_id') == $sub->id ? 'selected' : '' }}>{{ $sub->title }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small text-muted mb-1">Город</label>
+                            <input type="text" name="order_city" class="form-control form-control-sm" value="{{ request('order_city') }}" placeholder="Город">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small text-muted mb-1">Бюджет от/до</label>
+                            <div class="d-flex gap-1">
+                                <input type="number" name="order_budget_min" class="form-control form-control-sm" value="{{ request('order_budget_min') }}" placeholder="От">
+                                <input type="number" name="order_budget_max" class="form-control form-control-sm" value="{{ request('order_budget_max') }}" placeholder="До">
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small text-muted mb-1">Дата</label>
+                            <input type="date" name="order_date" class="form-control form-control-sm" value="{{ request('order_date') }}">
+                        </div>
+                        <div class="col-md-2 d-flex gap-1">
+                            <button type="submit" class="btn btn-brand btn-sm w-100">Найти</button>
+                            <a href="{{ route('cabinet') }}" class="btn btn-outline-secondary btn-sm">Сброс</a>
+                        </div>
+                    </form>
                     @forelse($openOrders as $ord)
                         <div class="py-3 border-bottom">
                             <div class="d-flex justify-content-between align-items-start gap-2">

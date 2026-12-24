@@ -47,11 +47,15 @@ class ReviewsController extends Controller
         if ($request->rating) {
             $query->where('rating', $request->rating);
         }
+        if ($request->executor_id) {
+            $query->where('executor_id', $request->executor_id);
+        }
         if ($request->date) {
             $query->whereDate('created_at', $request->date);
         }
         $reviews = $query->latest()->paginate(15)->withQueryString();
-        return view('admin.reviews', ['reviews' => $reviews]);
+        $executors = \App\Models\User::where('role', 1)->get();
+        return view('admin.reviews', ['reviews' => $reviews, 'executors' => $executors]);
     }
 
     public function toggleHide(Request $request, $id)

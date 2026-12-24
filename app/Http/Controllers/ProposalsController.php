@@ -26,10 +26,7 @@ class ProposalsController extends Controller
         if (!in_array($order->status, ['Открыта', 'Выбор исполнителя'])) {
             return back()->with('error', 'Заявка уже закрыта для новых предложений');
         }
-        $exists = Proposals::where('order_id', $order->id)
-            ->where('executor_id', auth()->id())
-            ->where('status', 'pending')
-            ->exists();
+        $exists = Proposals::where('order_id', $order->id)->where('executor_id', auth()->id())->where('status', 'pending')->exists();
         if ($exists) {
             return back()->with('error', 'Вы уже отправили активное предложение по этой заявке');
         }

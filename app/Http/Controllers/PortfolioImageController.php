@@ -2,64 +2,46 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ExecutorProfile;
 use App\Models\PortfolioImage;
 use Illuminate\Http\Request;
 
 class PortfolioImageController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        //
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        if (!auth()->check() || auth()->user()->role != 1 || auth()->user()->is_blocked) {
+            abort(403);
+        }
+        $profile = ExecutorProfile::where('user_id', auth()->id())->firstOrFail();
+        $request->validate([
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+        $file = $request->file('image');
+        $name = time() . '_' . uniqid() . '_' . $file->getClientOriginalName();
+        $file->move(public_path('uploads/portfolio'), $name);
+
+        $img = new PortfolioImage();
+        $img->executor_profile_id = $profile->id;
+        $img->image_path = 'uploads/portfolio/' . $name;
+        $img->save();
+
+        return back()->with('success', 'Фотография добавлена в портфолио');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(PortfolioImage $portfolioImage)
+    public function destroy($id)
     {
-        //
-    }
+        if (!auth()->check() || auth()->user()->role != 1 || auth()->user()->is_blocked) {
+            abort(403);
+        }
+        $profile = ExecutorProfile::where('user_id', auth()->id())->firstOrFail();
+        $img = PortfolioImage::where('id', $id)->where('executor_profile_id', $profile->id)->firstOrFail();
+        $fullPath = public_path($img->image_path);
+        if ($img->image_path && file_exists($fullPath)) {
+            @unlink($fullPath);
+        }
+        $img->delete();
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(PortfolioImage $portfolioImage)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, PortfolioImage $portfolioImage)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(PortfolioImage $portfolioImage)
-    {
-        //
+        return back()->with('success', 'Фотография удалена из портфолио');
     }
 }

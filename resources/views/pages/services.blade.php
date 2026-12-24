@@ -11,23 +11,48 @@
             <h2 class="fw-bold mb-1">Каталог услуг</h2>
             <p class="text-muted small mb-0">Сравните предложения, опыт и отзывы, чтобы выбрать мастера для вашей задачи.</p>
         </div>
-        @auth
+        @if(auth()->check() && auth()->user()->role == 0)
             <button type="button" class="btn btn-brand px-4" data-bs-toggle="modal" data-bs-target="#exampleModal">
                 + Создать заявку
             </button>
-        @else
-           <a href="{{ auth()->check() ? route('cabinet') : route('registration') }}" class="btn btn-brand px-4">+ Создать заявку</a>
-        @endauth
+        @elseif(!auth()->check())
+            <a href="{{ route('registration') }}" class="btn btn-brand px-4">+ Создать заявку</a>
+        @endif
     </div>
+
+    @if(session('success'))
+        <div class="alert alert-success py-2 small rounded-3">{{ session('success') }}</div>
+    @endif
+    @if(session('error'))
+        <div class="alert alert-danger py-2 small rounded-3">{{ session('error') }}</div>
+    @endif
+    @if($errors->any())
+        <div class="alert alert-danger py-2 small rounded-3">
+            <ul class="mb-0 ps-3">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     <div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="exampleModalLabel">Modal title</h5>
+                    <h5 class="modal-title fw-bold" id="exampleModalLabel">Новая заявка</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+                    @if($errors->any())
+                        <div class="alert alert-danger py-2 small rounded-3">
+                            <ul class="mb-0 ps-3">
+                                @foreach($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
 
                     <form action="{{ route('order.create') }}" method="POST" enctype="multipart/form-data">
                         @csrf
@@ -80,22 +105,22 @@
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label small fw-semibold">ЖЕЛАЕМАЯ ДАТА НАЧАЛА *</label>
-                                <input type="date" name="start_date" class="form-control" value="{{ old('start_date') }}" required>
+                                <input type="date" name="start_date" id="orderStartDate" class="form-control" value="{{ old('start_date') }}" required>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label small fw-semibold">ПЛАНИРУЕМАЯ ДАТА ЗАВЕРШЕНИЯ *</label>
-                                <input type="date" name="end_date" class="form-control" value="{{ old('end_date') }}" required>
+                                <input type="date" name="end_date" id="orderEndDate" class="form-control" value="{{ old('end_date') }}" required>
                             </div>
                         </div>
 
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label small fw-semibold">МИНИМАЛЬНЫЙ БЮДЖЕТ, ₽ *</label>
-                                <input type="number" name="budget_min" class="form-control" value="{{ old('budget_min') }}" placeholder="Например, 30000" required>
+                                <input type="number" name="budget_min" id="orderBudgetMin" min="0" class="form-control" value="{{ old('budget_min') }}" placeholder="Например, 30000" required>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label small fw-semibold">МАКСИМАЛЬНЫЙ БЮДЖЕТ, ₽ *</label>
-                                <input type="number" name="budget_max" class="form-control" value="{{ old('budget_max') }}" placeholder="Например, 50000" required>
+                                <input type="number" name="budget_max" id="orderBudgetMax" min="0" class="form-control" value="{{ old('budget_max') }}" placeholder="Например, 50000" required>
                             </div>
                         </div>
 
@@ -174,7 +199,9 @@
                         </div>
                         <div class="col">
                             <div class="d-flex align-items-center gap-2 mb-1">
-                                <h6 class="fw-bold mb-0">{{ $item->service->title ?? 'Услуга' }}</h6>
+                                <h6 class="fw-bold mb-0">
+                                    <a href="{{ route('services.show', $item->service_id) }}" class="text-decoration-none text-dark">{{ $item->service->title ?? 'Услуга' }}</a>
+                                </h6>
                                 <span class="text-warning small fw-semibold">★ {{ $avgRating > 0 ? $avgRating : 'Новый' }}</span>
                             </div>
                             <div class="small text-muted mb-2">
@@ -210,4 +237,39 @@
         </div>
     </div>
 </div>
+<script>
+    const orderStartDate = document.getElementById('orderStartDate');
+    const orderEndDate = document.getElementById('orderEndDate');
+    const orderBudgetMin = document.getElementById('orderBudgetMin');
+    const orderBudgetMax = document.getElementById('orderBudgetMax');
+
+    if (orderStartDate && orderEndDate) {
+        const syncDates = () => {
+            if (orderStartDate.value) {
+                orderEndDate.min = orderStartDate.value;
+            }
+        };
+        orderStartDate.addEventListener('change', syncDates);
+        syncDates();
+    }
+
+    if (orderBudgetMin && orderBudgetMax) {
+        const syncBudgets = () => {
+            if (orderBudgetMin.value !== '') {
+                orderBudgetMax.min = orderBudgetMin.value;
+            }
+        };
+        orderBudgetMin.addEventListener('input', syncBudgets);
+        syncBudgets();
+    }
+
+    @if($errors->any())
+        document.addEventListener('DOMContentLoaded', () => {
+            const modalEl = document.getElementById('exampleModal');
+            if (modalEl && typeof bootstrap !== 'undefined') {
+                new bootstrap.Modal(modalEl).show();
+            }
+        });
+    @endif
+</script>
 @endsection

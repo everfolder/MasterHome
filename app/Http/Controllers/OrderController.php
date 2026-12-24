@@ -34,6 +34,10 @@ class OrderController extends Controller
             'budget_min' => ['required', 'numeric', 'min:0'],
             'budget_max' => ['required', 'numeric', 'gte:budget_min'],
             'images.*' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ], [
+            'end_date.after_or_equal' => 'Дата завершения не может быть раньше даты начала.',
+            'budget_min.min' => 'Минимальный бюджет не может быть отрицательным.',
+            'budget_max.gte' => 'Максимальный бюджет не может быть меньше минимального.',
         ]);
 
         $order = new Order();
@@ -191,6 +195,9 @@ class OrderController extends Controller
         if (auth()->user()->role != 2 && $order->customer_id != auth()->id()) {
             abort(403);
         }
+        if (auth()->user()->role != 2 && !in_array($order->status, ['Открыта', 'Выбор исполнителя'])) {
+            return back()->with('error', 'Редактировать заявку можно только до принятия предложения исполнителя');
+        }
         $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
@@ -198,6 +205,9 @@ class OrderController extends Controller
             'address' => ['required', 'string', 'max:255'],
             'budget_min' => ['required', 'numeric', 'min:0'],
             'budget_max' => ['required', 'numeric', 'gte:budget_min'],
+        ], [
+            'budget_min.min' => 'Минимальный бюджет не может быть отрицательным.',
+            'budget_max.gte' => 'Максимальный бюджет не может быть меньше минимального.',
         ]);
         $order->title = $request->title;
         $order->description = $request->description;
@@ -217,6 +227,9 @@ class OrderController extends Controller
         $order = Order::findOrFail($id);
         if (auth()->user()->role != 2 && $order->customer_id != auth()->id()) {
             abort(403);
+        }
+        if (auth()->user()->role != 2 && !in_array($order->status, ['Открыта', 'Выбор исполнителя'])) {
+            return back()->with('error', 'Редактировать заявку можно только до принятия предложения исполнителя');
         }
         $order->proposals()->delete();
         $order->delete();

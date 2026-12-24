@@ -36,6 +36,35 @@ class OrderStageController extends Controller
         return back()->with('success', 'Этап добавлен');
     }
 
+    public function start($id)
+    {
+        if (!auth()->check() || auth()->user()->role != 1 || auth()->user()->is_blocked) {
+            abort(403);
+        }
+        $stage = OrderStage::findOrFail($id);
+        $order = Order::where('id', $stage->order_id)->where('executor_id', auth()->id())->firstOrFail();
+        $stage->status = 'in_progress';
+        $stage->save();
+        NotificationController::notify($order->customer_id, 'stage', 'Исполнитель приступил к этапу «' . $stage->title . '»');
+        return back()->with('success', 'Этап переведён в работу');
+    }
+
+    public function updateDates(Request $request, $id)
+    {
+        if (!auth()->check() || auth()->user()->role != 1 || auth()->user()->is_blocked) {
+            abort(403);
+        }
+        $stage = OrderStage::findOrFail($id);
+        $order = Order::where('id', $stage->order_id)->where('executor_id', auth()->id())->firstOrFail();
+        $request->validate([
+            'planned_end_date' => ['required', 'date'],
+        ]);
+        $stage->planned_end_date = $request->planned_end_date;
+        $stage->save();
+        NotificationController::notify($order->customer_id, 'stage', 'Изменены сроки этапа «' . $stage->title . '» (до ' . $stage->planned_end_date . ')');
+        return back()->with('success', 'Срок этапа обновлён');
+    }
+
     public function submit(Request $request, $id)
     {
         if (!auth()->check() || auth()->user()->role != 1 || auth()->user()->is_blocked) {

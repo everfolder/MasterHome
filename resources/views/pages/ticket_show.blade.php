@@ -15,6 +15,9 @@
     @if(session('error'))
         <div class="alert alert-danger py-2 small rounded-3">{{ session('error') }}</div>
     @endif
+    @if($errors->any())
+        <div class="alert alert-danger py-2 small rounded-3">{{ $errors->first() }}</div>
+    @endif
     <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
             <div>

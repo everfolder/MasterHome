@@ -18,6 +18,15 @@
                 </select>
             </div>
             <div class="col-md-3">
+                <label class="form-label small text-muted fw-semibold">Исполнитель</label>
+                <select name="executor_id" class="form-select form-select-sm">
+                    <option value="">Все исполнители</option>
+                    @foreach($executors as $exec)
+                        <option value="{{ $exec->id }}" {{ request('executor_id') == $exec->id ? 'selected' : '' }}>{{ $exec->fio }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-3">
                 <label class="form-label small text-muted fw-semibold">Дата</label>
                 <input type="date" name="date" class="form-control form-control-sm" value="{{ request('date') }}">
             </div>

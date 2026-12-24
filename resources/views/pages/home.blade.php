@@ -50,9 +50,13 @@
             <div class="col-sm-6 col-lg-3">
                 <a href="{{ route('services', ['category_id' => $category->id]) }}" class="text-decoration-none text-dark">
                     <div class="card border-0 shadow-sm rounded-4 h-100 p-3">
-                        <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-light mb-3" style="width: 44px; height: 44px;">
-                            🛠️
-                        </div>
+                        @if($category->image_path)
+                            <img src="{{ asset($category->image_path) }}" class="rounded-3 mb-3" style="width: 44px; height: 44px; object-fit: cover;" alt="{{ $category->title }}">
+                        @else
+                            <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-light mb-3" style="width: 44px; height: 44px;">
+                                🛠️
+                            </div>
+                        @endif
                         <h6 class="fw-bold mb-1">{{ $category->title }}</h6>
                         <p class="text-muted small mb-3">{{ \Illuminate\Support\Str::limit($category->description, 60) }}</p>
                         <div class="mt-auto text-brand small fw-semibold">Перейти к услугам →</div>
@@ -86,9 +90,13 @@
                 <a href="{{ route('executors.show', $exec->id) }}" class="text-decoration-none text-dark">
                     <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
                         <div class="p-3" style="background: linear-gradient(135deg, #e7efe9, #f5efe6); height: 90px;">
-                            <div class="rounded-3 bg-white shadow-sm d-inline-flex align-items-center justify-content-center fw-bold fs-5 text-secondary" style="width: 56px; height: 56px;">
-                                {{ mb_substr($exec->user->fio, 0, 2) }}
-                            </div>
+                            @if($exec->avatar_path)
+                                <img src="{{ asset($exec->avatar_path) }}" class="rounded-3 bg-white shadow-sm" style="width: 56px; height: 56px; object-fit: cover;" alt="{{ $exec->org_name ?: $exec->user->fio }}">
+                            @else
+                                <div class="rounded-3 bg-white shadow-sm d-inline-flex align-items-center justify-content-center fw-bold fs-5 text-secondary" style="width: 56px; height: 56px;">
+                                    {{ mb_substr($exec->user->fio, 0, 2) }}
+                                </div>
+                            @endif
                         </div>
                         <div class="card-body">
                             <h6 class="fw-bold mb-1">{{ $exec->org_name ?: $exec->user->fio }}</h6>

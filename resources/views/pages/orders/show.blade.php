@@ -142,10 +142,19 @@
                     @endif
 
                     @forelse($order->stages as $stage)
+                        @php
+                            $stageStatusLabels = [
+                                'planned' => 'Запланирован',
+                                'in_progress' => 'В работе',
+                                'on_review' => 'На проверке',
+                                'completed' => 'Выполнен',
+                                'revision' => 'На доработке',
+                            ];
+                        @endphp
                         <div class="p-3 border rounded-3 mb-2">
                             <div class="d-flex justify-content-between align-items-start gap-2">
                                 <div>
-                                    <div class="fw-bold">{{ $stage->title }} <span class="badge bg-light text-dark border ms-1">{{ $stage->status }}</span></div>
+                                    <div class="fw-bold">{{ $stage->title }} <span class="badge bg-light text-dark border ms-1">{{ $stageStatusLabels[$stage->status] ?? $stage->status }}</span></div>
                                     <div class="small text-muted">Стоимость: {{ number_format($stage->price, 0, '.', ' ') }} ₽ · План до: {{ $stage->planned_end_date }} @if($stage->actual_end_date) · Факт: {{ $stage->actual_end_date }} @endif</div>
                                     <div class="small mt-1">{{ $stage->description }}</div>
                                     @if($stage->revision_reason)
@@ -162,11 +171,24 @@
                             </div>
 
                             @if(auth()->id() == $order->executor_id && $order->status == 'В работе' && in_array($stage->status, ['planned', 'in_progress', 'revision']))
-                                <form action="{{ route('stages.submit', $stage->id) }}" method="POST" enctype="multipart/form-data" class="mt-2 pt-2 border-top d-flex flex-wrap gap-2 align-items-center">
-                                    @csrf
-                                    <input type="file" name="images[]" class="form-control form-control-sm" style="max-width: 260px;" multiple>
-                                    <button type="submit" class="btn btn-brand btn-sm">Отправить этап на проверку</button>
-                                </form>
+                                <div class="mt-2 pt-2 border-top d-flex flex-wrap gap-2 align-items-center">
+                                    @if($stage->status == 'planned')
+                                        <form action="{{ route('stages.start', $stage->id) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="btn btn-outline-primary btn-sm">Взять в работу</button>
+                                        </form>
+                                    @endif
+                                    <form action="{{ route('stages.updateDates', $stage->id) }}" method="POST" class="d-flex gap-1 align-items-center">
+                                        @csrf
+                                        <input type="date" name="planned_end_date" class="form-control form-control-sm" value="{{ $stage->planned_end_date }}" required>
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm text-nowrap">Изменить срок</button>
+                                    </form>
+                                    <form action="{{ route('stages.submit', $stage->id) }}" method="POST" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">
+                                        @csrf
+                                        <input type="file" name="images[]" class="form-control form-control-sm" style="max-width: 240px;" multiple>
+                                        <button type="submit" class="btn btn-brand btn-sm">Отправить этап на проверку</button>
+                                    </form>
+                                </div>
                             @endif
 
                             @if(auth()->id() == $order->customer_id && $stage->status == 'on_review')
@@ -260,7 +282,23 @@
                     <span class="text-muted">Статус</span><strong>{{ $order->status }}</strong>
                 </div>
                 @if(auth()->id() == $order->customer_id && in_array($order->status, ['Открыта', 'Выбор исполнителя']))
-                    <form action="{{ route('orders.cancel', $order->id) }}" method="POST" class="mt-3" onsubmit="return confirm('Отменить заявку?')">
+                    <button type="button" class="btn btn-outline-secondary btn-sm w-100 mt-3" data-bs-toggle="collapse" data-bs-target="#editMyOrder">Редактировать заявку</button>
+                    <div class="collapse mt-2" id="editMyOrder">
+                        <form action="{{ route('orders.update', $order->id) }}" method="POST" class="p-2 bg-light rounded-3">
+                            @csrf
+                            @method('PUT')
+                            <input type="text" name="title" class="form-control form-control-sm mb-2" value="{{ $order->title }}" required>
+                            <input type="text" name="city" class="form-control form-control-sm mb-2" value="{{ $order->city }}" required>
+                            <input type="text" name="address" class="form-control form-control-sm mb-2" value="{{ $order->address }}" required>
+                            <div class="row g-1 mb-2">
+                                <div class="col-6"><input type="number" name="budget_min" class="form-control form-control-sm" value="{{ $order->budget_min }}" required></div>
+                                <div class="col-6"><input type="number" name="budget_max" class="form-control form-control-sm" value="{{ $order->budget_max }}" required></div>
+                            </div>
+                            <textarea name="description" rows="2" class="form-control form-control-sm mb-2" required>{{ $order->description }}</textarea>
+                            <button type="submit" class="btn btn-brand btn-sm w-100">Сохранить</button>
+                        </form>
+                    </div>
+                    <form action="{{ route('orders.cancel', $order->id) }}" method="POST" class="mt-2" onsubmit="return confirm('Отменить заявку?')">
                         @csrf
                         <button type="submit" class="btn btn-outline-danger btn-sm w-100">Отменить заявку</button>
                     </form>

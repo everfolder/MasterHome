@@ -76,14 +76,29 @@
                                 @endif
                             </td>
                             <td class="text-end">
-                                @if($u->role != 2)
-                                    <form action="{{ route('admin.users.toggle', $u->id) }}" method="POST">
-                                        @csrf
-                                        <button type="submit" class="btn btn-outline-secondary btn-sm">
-                                            {{ $u->is_blocked ? 'Разблокировать' : 'Заблокировать' }}
-                                        </button>
-                                    </form>
-                                @endif
+                                <div class="d-inline-flex gap-1">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse" data-bs-target="#editUser{{ $u->id }}">Изменить</button>
+                                    @if($u->role != 2)
+                                        <form action="{{ route('admin.users.toggle', $u->id) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="btn btn-outline-secondary btn-sm">
+                                                {{ $u->is_blocked ? 'Разблокировать' : 'Заблокировать' }}
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="collapse" id="editUser{{ $u->id }}">
+                            <td colspan="7" class="bg-light">
+                                <form action="{{ route('admin.users.update', $u->id) }}" method="POST" class="row g-2 p-2">
+                                    @csrf
+                                    @method('PUT')
+                                    <div class="col-md-4"><input type="text" name="fio" class="form-control form-control-sm" value="{{ $u->fio }}" required></div>
+                                    <div class="col-md-3"><input type="text" name="phone" class="form-control form-control-sm" value="{{ $u->phone }}" required></div>
+                                    <div class="col-md-3"><input type="email" name="email" class="form-control form-control-sm" value="{{ $u->email }}" required></div>
+                                    <div class="col-md-2"><button type="submit" class="btn btn-brand btn-sm w-100">Сохранить</button></div>
+                                </form>
                             </td>
                         </tr>
                     @endforeach
