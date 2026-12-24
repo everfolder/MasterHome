@@ -15,6 +15,7 @@ use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketMessageController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\OrderController;
 
 Route::get('/', [PageController::class, 'home'])->name('home');
 Route::get('/services', [ServiceController::class, 'index'])->name('services');
@@ -79,3 +80,10 @@ Route::post('/admin/reviews/{id}/toggle', [ReviewsController::class, 'toggleHide
 
 Route::get('/admin/tickets', [TicketController::class, 'adminIndex'])->name('admin.tickets');
 Route::post('/admin/tickets/{id}/status', [TicketController::class, 'updateStatus'])->name('admin.tickets.status');
+
+Route::get('/admin/orders', [OrderController::class, 'adminIndex'])->name('admin.orders');
+Route::post('/admin/orders/{id}/toggle', [OrderController::class, 'toggleBlock'])->name('admin.orders.toggle');
+Route::put('/admin/orders/update/{id}', [OrderController::class, 'update'])->name('admin.orders.update');
+Route::delete('/admin/orders/delete/{id}', [OrderController::class, 'destroy'])->name('admin.orders.destroy');
+
+Route::post('/orders/create', [OrderController::class, 'create'])->name('order.create');

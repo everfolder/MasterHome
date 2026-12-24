@@ -11,11 +11,108 @@
             <h2 class="fw-bold mb-1">Каталог услуг</h2>
             <p class="text-muted small mb-0">Сравните предложения, опыт и отзывы, чтобы выбрать мастера для вашей задачи.</p>
         </div>
-        <a href="{{ auth()->check() ? route('cabinet') : route('registration') }}" class="btn btn-brand px-4">+ Создать заявку</a>
+        @auth
+            <button type="button" class="btn btn-brand px-4" data-bs-toggle="modal" data-bs-target="#exampleModal">
+                + Создать заявку
+            </button>
+        @else
+           <a href="{{ auth()->check() ? route('cabinet') : route('registration') }}" class="btn btn-brand px-4">+ Создать заявку</a>
+        @endauth
+    </div>
+
+    <div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="exampleModalLabel">Modal title</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+
+                    <form action="{{ route('order.create') }}" method="POST" enctype="multipart/form-data">
+                        @csrf
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">НАЗВАНИЕ ЗАЯВКИ *</label>
+                            <input type="text" name="title" class="form-control" value="{{ old('title') }}" placeholder="Например, косметический ремонт кухни" required>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small fw-semibold">КАТЕГОРИЯ УСЛУГ *</label>
+                                <select name="category_id" class="form-select" required>
+                                    <option value="">Выберите категорию</option>
+                                    @foreach($categories as $category)
+                                        <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
+                                            {{ $category->title }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small fw-semibold">ПОДКАТЕГОРИЯ *</label>
+                                <select name="subcategory_id" class="form-select" required>
+                                    <option value="">Выберите подкатегорию</option>
+                                    @foreach($subcategories as $sub)
+                                        <option value="{{ $sub->id }}" {{ old('subcategory_id') == $sub->id ? 'selected' : '' }}>
+                                            {{ $sub->title }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">ОПИСАНИЕ РАБОТ *</label>
+                            <textarea name="description" rows="4" class="form-control" placeholder="Опишите, какие работы необходимо выполнить, площадь и пожелания..." required>{{ old('description') }}</textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small fw-semibold">ГОРОД *</label>
+                                <input type="text" name="city" class="form-control" value="{{ old('city') }}" placeholder="Введите город" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small fw-semibold">АДРЕС ОБЪЕКТА *</label>
+                                <input type="text" name="address" class="form-control" value="{{ old('address') }}" placeholder="Улица, дом, квартира" required>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small fw-semibold">ЖЕЛАЕМАЯ ДАТА НАЧАЛА *</label>
+                                <input type="date" name="start_date" class="form-control" value="{{ old('start_date') }}" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small fw-semibold">ПЛАНИРУЕМАЯ ДАТА ЗАВЕРШЕНИЯ *</label>
+                                <input type="date" name="end_date" class="form-control" value="{{ old('end_date') }}" required>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small fw-semibold">МИНИМАЛЬНЫЙ БЮДЖЕТ, ₽ *</label>
+                                <input type="number" name="budget_min" class="form-control" value="{{ old('budget_min') }}" placeholder="Например, 30000" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small fw-semibold">МАКСИМАЛЬНЫЙ БЮДЖЕТ, ₽ *</label>
+                                <input type="number" name="budget_max" class="form-control" value="{{ old('budget_max') }}" placeholder="Например, 50000" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">ФОТОГРАФИИ ОБЪЕКТА (JPG, PNG, WEBP до 5 МБ)</label>
+                            <input type="file" name="images[]" class="form-control" multiple>
+                        </div>
+
+                        <button type="submit" class="btn btn-brand w-100 py-2">Опубликовать заявку →</button>
+                    </form>
+
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="row g-4">
-        {{-- Сайдбар фильтров --}}
         <div class="col-lg-3">
             <div class="card border-0 shadow-sm rounded-4 p-3">
                 <h6 class="fw-bold mb-3">Фильтры</h6>
@@ -60,7 +157,6 @@
             </div>
         </div>
 
-        {{-- Список предложений --}}
         <div class="col-lg-9">
             <div class="text-muted small mb-3">Найдено <strong>{{ $services->total() }}</strong> предложений</div>
             @forelse($services as $item)

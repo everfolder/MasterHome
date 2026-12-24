@@ -43,7 +43,7 @@ class PageController extends Controller
         return view('pages.registration');
     }
 
-    public function cabinet()
+    public function cabinet(Request $request)
     {
         if (!auth()->check()) {
             return redirect()->route('auth');
@@ -52,7 +52,16 @@ class PageController extends Controller
         $categories = Category::where('is_active', true)->get();
         $services = Service::where('is_active', true)->get();
         $myServices = ExecutorService::where('user_id', auth()->id())->get();
-        return view('pages.cabinet', compact('profile', 'categories', 'services', 'myServices'));
+
+        $ordersQuery = Order::where('customer_id', auth()->id());
+        if ($request->status) {
+            $ordersQuery->where('status', $request->status);
+        }
+        $myOrders = $ordersQuery->latest()->get();
+        $executorOrders = Order::where('executor_id', auth()->id())->latest()->get();
+        $openOrders = Order::whereIn('status', ['Открыта', 'Выбор исполнителя'])->where('is_blocked', false)->latest()->get();
+
+        return view('pages.cabinet', compact('profile', 'categories', 'services', 'myServices', 'myOrders', 'executorOrders', 'openOrders'));
     }
 
     public function admin(Request $request)

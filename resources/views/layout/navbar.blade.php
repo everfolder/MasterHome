@@ -35,7 +35,7 @@
                         $unreadCount = \App\Models\Notification::where('user_id', auth()->id())->where('is_read', false)->count();
                     @endphp
                     <a href="{{ route('notifications.index') }}" class="btn btn-outline-secondary btn-sm rounded-3 position-relative" title="Уведомления">
-                        🔔
+                        Увед.
                         @if($unreadCount > 0)
                             <span class="badge bg-danger rounded-pill">{{ $unreadCount }}</span>
                         @endif

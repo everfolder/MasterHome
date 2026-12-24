@@ -42,9 +42,7 @@ class UserController extends Controller
             'password' => ['required'],
         ]);
 
-        $user = User::where('login', $request->login)
-            ->where('password', md5($request->password))
-            ->first();
+        $user = User::where('login', $request->login)->where('password', md5($request->password))->first();
 
         if ($user) {
             if ($user->is_blocked) {
