@@ -20,7 +20,7 @@ class PageController extends Controller
         $allCategories = Category::where('is_active', true)->get();
         $executors = ExecutorProfile::where('moderation_status', 'approved')->limit(3)->get();
         $orders = Order::where('status', 'Открыта')->where('is_blocked', false)->latest()->limit(3)->get();
-        return view('pages.home', compact('categories', 'allCategories', 'executors', 'orders'));
+        return view('pages.home', ['categories' => $categories, 'allCategories' => $allCategories, 'executors' => $executors, 'orders' => $orders]);
     }
 
     public function how()
@@ -61,7 +61,7 @@ class PageController extends Controller
         $executorOrders = Order::where('executor_id', auth()->id())->latest()->get();
         $openOrders = Order::whereIn('status', ['Открыта', 'Выбор исполнителя'])->where('is_blocked', false)->latest()->get();
 
-        return view('pages.cabinet', compact('profile', 'categories', 'services', 'myServices', 'myOrders', 'executorOrders', 'openOrders'));
+        return view('pages.cabinet', ['profile' => $profile, 'categories' => $categories, 'services' => $services, 'myServices' => $myServices, 'myOrders' => $myOrders, 'executorOrders' => $executorOrders, 'openOrders' => $openOrders]);
     }
 
     public function admin(Request $request)
@@ -101,10 +101,20 @@ class PageController extends Controller
         }])->orderByDesc('orders_count')->limit(5)->get();
 
         $messages = ContactMessage::latest()->limit(10)->get();
-        return view('admin.index', compact(
-            'period', 'customersCount', 'executorsCount', 'approvedExecutorsCount', 'pendingExecutorsCount',
-            'totalOrders', 'openOrders', 'activeOrders', 'completedOrders', 'cancelledOrders',
-            'avgRating', 'popularCategories', 'messages'
-        ));
+        return view('admin.index', [
+            'period' => $period,
+            'customersCount' => $customersCount,
+            'executorsCount' => $executorsCount,
+            'approvedExecutorsCount' => $approvedExecutorsCount,
+            'pendingExecutorsCount' => $pendingExecutorsCount,
+            'totalOrders' => $totalOrders,
+            'openOrders' => $openOrders,
+            'activeOrders' => $activeOrders,
+            'completedOrders' => $completedOrders,
+            'cancelledOrders' => $cancelledOrders,
+            'avgRating' => $avgRating,
+            'popularCategories' => $popularCategories,
+            'messages' => $messages,
+        ]);
     }
 }

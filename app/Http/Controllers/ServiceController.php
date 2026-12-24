@@ -50,7 +50,7 @@ class ServiceController extends Controller
         }
 
         $services = $query->paginate(9)->withQueryString();
-        return view('pages.services', compact('services', 'categories', 'subcategories'));
+        return view('pages.services', ['services' => $services, 'categories' => $categories, 'subcategories' => $subcategories]);
     }
 
     public function adminIndex()
@@ -60,7 +60,7 @@ class ServiceController extends Controller
         }
         $services = Service::all();
         $subcategories = Subcategory::where('is_active', true)->get();
-        return view('admin.services', compact('services', 'subcategories'));
+        return view('admin.services', ['services' => $services, 'subcategories' => $subcategories]);
     }
 
     public function store(Request $request)

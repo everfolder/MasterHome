@@ -78,7 +78,7 @@ class UserController extends Controller
         }
         $users = User::paginate(15);
         $profiles = \App\Models\ExecutorProfile::latest()->get();
-        return view('admin.users', compact('users', 'profiles'));
+        return view('admin.users', ['users' => $users, 'profiles' => $profiles]);
     }
 
     public function toggleBlock($id)

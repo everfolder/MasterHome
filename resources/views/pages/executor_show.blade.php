@@ -11,7 +11,6 @@
         {{ $profile->org_name ?: $profile->user->fio }}
     </div>
 
-    {{-- Шапка профиля --}}
     <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
         <div class="row align-items-center g-3">
             <div class="col-auto">
@@ -43,7 +42,6 @@
         </div>
     </div>
 
-    {{-- Обо мне и услуги --}}
     <div class="row g-4 mb-4">
         <div class="col-lg-6">
             <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
@@ -72,7 +70,6 @@
         </div>
     </div>
 
-    {{-- Портфолио --}}
     <div class="mb-4">
         <div class="text-uppercase small fw-bold text-brand">Примеры работ</div>
         <h5 class="fw-bold mb-1">Портфолио</h5>
@@ -92,7 +89,6 @@
         </div>
     </div>
 
-    {{-- Отзывы --}}
     <div class="card border-0 shadow-sm rounded-4 p-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>

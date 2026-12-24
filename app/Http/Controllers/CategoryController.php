@@ -15,7 +15,7 @@ class CategoryController extends Controller
         }
         $categories = Category::all();
         $subcategories = Subcategory::all();
-        return view('admin.categories', compact('categories', 'subcategories'));
+        return view('admin.categories', ['categories' => $categories, 'subcategories' => $subcategories]);
     }
 
     public function store(Request $request)

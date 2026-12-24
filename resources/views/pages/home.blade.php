@@ -2,7 +2,6 @@
 @section('title', 'Главная — МастерДом')
 @section('content')
 <div class="container">
-    {{-- Hero-блок --}}
     <div class="hero-box p-4 p-md-5 mb-5">
         <div class="hero-circle d-none d-md-block"></div>
         <div class="position-relative" style="max-width: 880px;">
@@ -38,7 +37,6 @@
         </div>
     </div>
 
-    {{-- Популярные услуги --}}
     <div class="d-flex justify-content-between align-items-end mb-3">
         <div>
             <div class="text-uppercase small fw-bold text-brand">Выберите направление</div>
@@ -70,7 +68,6 @@
         @endforelse
     </div>
 
-    {{-- Популярные исполнители --}}
     <div class="d-flex justify-content-between align-items-end mb-3">
         <div>
             <div class="text-uppercase small fw-bold text-brand">Нам доверяют</div>
@@ -124,7 +121,6 @@
         @endforelse
     </div>
 
-    {{-- Открытые заявки --}}
     <div class="d-flex justify-content-between align-items-end mb-3">
         <div>
             <div class="text-uppercase small fw-bold text-brand">Свежие задачи</div>
@@ -158,7 +154,6 @@
         @endforelse
     </div>
 
-    {{-- Преимущества и инструкция --}}
     <div class="row g-3 mb-3">
         <div class="col-md-4">
             <div class="card border-0 shadow-sm rounded-4 p-4 h-100">

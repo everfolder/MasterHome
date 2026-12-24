@@ -16,8 +16,7 @@ class ExecutorProfileController extends Controller
         $categories = Category::where('is_active', true)->get();
         $activeUserIds = User::where('is_blocked', false)->pluck('id');
 
-        $query = ExecutorProfile::where('moderation_status', 'approved')
-            ->whereIn('user_id', $activeUserIds);
+        $query = ExecutorProfile::where('moderation_status', 'approved')->whereIn('user_id', $activeUserIds);
 
         if ($request->category_id) {
             $query->where('category_id', $request->category_id);
@@ -28,14 +27,12 @@ class ExecutorProfileController extends Controller
         if ($request->q) {
             $userIds = User::where('fio', 'like', '%' . $request->q . '%')->pluck('id');
             $query->where(function ($q) use ($request, $userIds) {
-                $q->where('org_name', 'like', '%' . $request->q . '%')
-                    ->orWhere('description', 'like', '%' . $request->q . '%')
-                    ->orWhereIn('user_id', $userIds);
+                $q->where('org_name', 'like', '%' . $request->q . '%')->orWhere('description', 'like', '%' . $request->q . '%')->orWhereIn('user_id', $userIds);
             });
         }
 
         $executors = $query->paginate(9)->withQueryString();
-        return view('pages.executors', compact('executors', 'categories'));
+        return view('pages.executors', ['executors' => $executors, 'categories' => $categories]);
     }
 
     public function show($id)
@@ -43,7 +40,7 @@ class ExecutorProfileController extends Controller
         $profile = ExecutorProfile::where('id', $id)->orWhere('user_id', $id)->firstOrFail();
         $reviews = Reviews::where('executor_id', $profile->user_id)->where('is_hidden', false)->latest()->get();
         $completedCount = Order::where('executor_id', $profile->user_id)->where('status', 'Завершена')->count();
-        return view('pages.executor_show', compact('profile', 'reviews', 'completedCount'));
+        return view('pages.executor_show', ['profile' => $profile, 'reviews' => $reviews, 'completedCount' => $completedCount]);
     }
 
     public function moderate(Request $request, $id)

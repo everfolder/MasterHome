@@ -8,7 +8,6 @@
         <p class="text-muted mb-0">Два пользовательских сценария: заказчик и исполнитель</p>
     </div>
 
-    {{-- Сценарий заказчика --}}
     <div class="card border-0 shadow-sm rounded-4 p-4 mb-4" style="background-color: #e6f4ee;">
         <span class="badge rounded-pill px-3 py-2 mb-3 align-self-start" style="background-color: #108a65;">ЗАКАЗЧИК</span>
         <div class="row g-3 text-center">
@@ -33,7 +32,6 @@
         </div>
     </div>
 
-    {{-- Сценарий исполнителя --}}
     <div class="card border-0 shadow-sm rounded-4 p-4 mb-4" style="background-color: #e8f1fb;">
         <span class="badge rounded-pill bg-primary px-3 py-2 mb-3 align-self-start">ИСПОЛНИТЕЛЬ</span>
         <div class="row g-3 text-center">
@@ -58,7 +56,6 @@
         </div>
     </div>
 
-    {{-- Завершение заказа --}}
     <div class="card border-0 shadow-sm rounded-4 p-4" style="background-color: #eef3f8;">
         <div class="text-center mb-3">
             <span class="badge rounded-pill bg-dark px-4 py-2">ЗАВЕРШЕНИЕ ЗАКАЗА</span>

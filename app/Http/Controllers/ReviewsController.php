@@ -51,7 +51,7 @@ class ReviewsController extends Controller
             $query->whereDate('created_at', $request->date);
         }
         $reviews = $query->latest()->paginate(15)->withQueryString();
-        return view('admin.reviews', compact('reviews'));
+        return view('admin.reviews', ['reviews' => $reviews]);
     }
 
     public function toggleHide(Request $request, $id)

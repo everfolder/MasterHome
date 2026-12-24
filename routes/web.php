@@ -5,6 +5,8 @@ use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\ExecutorProfileController;
 use App\Http\Controllers\ExecutorServiceController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderStageController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PortfolioImageController;
 use App\Http\Controllers\ProposalsController;
@@ -15,7 +17,6 @@ use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketMessageController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\OrderController;
 
 Route::get('/', [PageController::class, 'home'])->name('home');
 Route::get('/services', [ServiceController::class, 'index'])->name('services');
@@ -87,3 +88,12 @@ Route::put('/admin/orders/update/{id}', [OrderController::class, 'update'])->nam
 Route::delete('/admin/orders/delete/{id}', [OrderController::class, 'destroy'])->name('admin.orders.destroy');
 
 Route::post('/orders/create', [OrderController::class, 'create'])->name('order.create');
+Route::get('/orders/{id}', [OrderController::class, 'show'])->name('orders.show');
+Route::post('/orders/{id}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+Route::post('/orders/{id}/send-review', [OrderController::class, 'sendToReview'])->name('orders.sendToReview');
+Route::post('/orders/{id}/complete', [OrderController::class, 'complete'])->name('orders.complete');
+
+Route::post('/orders/{orderId}/stages', [OrderStageController::class, 'store'])->name('stages.store');
+Route::post('/stages/{id}/submit', [OrderStageController::class, 'submit'])->name('stages.submit');
+Route::post('/stages/{id}/approve', [OrderStageController::class, 'approve'])->name('stages.approve');
+Route::post('/stages/{id}/reject', [OrderStageController::class, 'reject'])->name('stages.reject');

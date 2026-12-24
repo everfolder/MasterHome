@@ -6,5 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class OrderStage extends Model
 {
-    //
+    public function order()
+    {
+        return $this->belongsTo(Order::class);
+    }
+
+    public function images()
+    {
+        return $this->hasMany(StageImage::class);
+    }
 }

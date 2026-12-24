@@ -31,6 +31,21 @@ class Order extends Model
         return $this->hasMany(Proposals::class);
     }
 
+    public function stages()
+    {
+        return $this->hasMany(OrderStage::class);
+    }
+
+    public function images()
+    {
+        return $this->hasMany(OrderImage::class);
+    }
+
+    public function histories()
+    {
+        return $this->hasMany(OrderStatusHistory::class);
+    }
+
     public function review()
     {
         return $this->hasOne(Reviews::class);

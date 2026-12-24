@@ -2,64 +2,95 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use App\Models\OrderStage;
+use App\Models\StageImage;
 use Illuminate\Http\Request;
 
 class OrderStageController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function store(Request $request, $orderId)
     {
-        //
+        if (!auth()->check() || auth()->user()->role != 1 || auth()->user()->is_blocked) {
+            abort(403);
+        }
+        $order = Order::where('id', $orderId)->where('executor_id', auth()->id())->firstOrFail();
+        if ($order->status != 'В работе') {
+            return back()->with('error', 'Этапы можно добавлять только для заказа в работе');
+        }
+        $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+            'planned_end_date' => ['required', 'date'],
+            'price' => ['required', 'numeric', 'min:1'],
+        ]);
+        $stage = new OrderStage();
+        $stage->order_id = $order->id;
+        $stage->title = $request->title;
+        $stage->description = $request->description;
+        $stage->planned_end_date = $request->planned_end_date;
+        $stage->price = $request->price;
+        $stage->status = 'planned';
+        $stage->save();
+        NotificationController::notify($order->customer_id, 'stage', 'По заказу «' . $order->title . '» добавлен новый этап: ' . $stage->title);
+        return back()->with('success', 'Этап добавлен');
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function submit(Request $request, $id)
     {
-        //
+        if (!auth()->check() || auth()->user()->role != 1 || auth()->user()->is_blocked) {
+            abort(403);
+        }
+        $stage = OrderStage::findOrFail($id);
+        $order = Order::where('id', $stage->order_id)->where('executor_id', auth()->id())->firstOrFail();
+        $request->validate([
+            'images.*' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+        if ($request->hasFile('images')) {
+            foreach ($request->file('images') as $file) {
+                $name = time() . '_' . uniqid() . '_' . $file->getClientOriginalName();
+                $file->move(public_path('uploads/stages'), $name);
+                $img = new StageImage();
+                $img->order_stage_id = $stage->id;
+                $img->image_path = 'uploads/stages/' . $name;
+                $img->save();
+            }
+        }
+        $stage->status = 'on_review';
+        $stage->revision_reason = null;
+        $stage->save();
+        NotificationController::notify($order->customer_id, 'stage', 'Этап «' . $stage->title . '» отправлен на проверку');
+        return back()->with('success', 'Этап отправлен на проверку заказчику');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function approve($id)
     {
-        //
+        if (!auth()->check() || auth()->user()->role != 0 || auth()->user()->is_blocked) {
+            abort(403);
+        }
+        $stage = OrderStage::findOrFail($id);
+        $order = Order::where('id', $stage->order_id)->where('customer_id', auth()->id())->firstOrFail();
+        $stage->status = 'completed';
+        $stage->actual_end_date = now()->toDateString();
+        $stage->save();
+        NotificationController::notify($order->executor_id, 'stage', 'Заказчик подтвердил выполнение этапа «' . $stage->title . '»');
+        return back()->with('success', 'Этап подтверждён');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(OrderStage $orderStage)
+    public function reject(Request $request, $id)
     {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(OrderStage $orderStage)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, OrderStage $orderStage)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(OrderStage $orderStage)
-    {
-        //
+        if (!auth()->check() || auth()->user()->role != 0 || auth()->user()->is_blocked) {
+            abort(403);
+        }
+        $stage = OrderStage::findOrFail($id);
+        $order = Order::where('id', $stage->order_id)->where('customer_id', auth()->id())->firstOrFail();
+        $request->validate([
+            'revision_reason' => ['required', 'string', 'max:255'],
+        ]);
+        $stage->status = 'revision';
+        $stage->revision_reason = $request->revision_reason;
+        $stage->save();
+        NotificationController::notify($order->executor_id, 'stage', 'Этап «' . $stage->title . '» возвращён на доработку: ' . $stage->revision_reason);
+        return back()->with('success', 'Этап возвращён на доработку');
     }
 }

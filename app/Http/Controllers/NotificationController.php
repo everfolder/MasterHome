@@ -22,7 +22,7 @@ class NotificationController extends Controller
             return redirect()->route('auth');
         }
         $notifications = Notification::where('user_id', auth()->id())->latest()->paginate(20);
-        return view('pages.notifications', compact('notifications'));
+        return view('pages.notifications', ['notifications' => $notifications]);
     }
 
     public function read($id)

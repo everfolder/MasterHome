@@ -17,7 +17,6 @@
 
     @if(auth()->user()->role == 1)
         <div class="row g-4">
-            {{-- Профиль исполнителя --}}
             <div class="col-lg-6">
                 <div class="card border-0 shadow-sm rounded-4 p-4">
                     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -70,7 +69,6 @@
                 </div>
             </div>
 
-            {{-- Услуги исполнителя --}}
             <div class="col-lg-6">
                 <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
                     <h5 class="fw-bold mb-3">Добавить услугу из справочника</h5>
@@ -126,14 +124,45 @@
                 </div>
             </div>
 
-            {{-- Заказы исполнителя и открытые заявки --}}
+            @if($profile)
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm rounded-4 p-4">
+                        <h5 class="fw-bold mb-3">Портфолио работ</h5>
+                        <form action="{{ route('cabinet.portfolio.store') }}" method="POST" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 mb-3">
+                            @csrf
+                            <input type="file" name="image" class="form-control form-control-sm" style="max-width: 280px;" required>
+                            <button type="submit" class="btn btn-brand btn-sm">Загрузить фото</button>
+                        </form>
+                        <div class="row g-2">
+                            @forelse($profile->portfolioImages as $pimg)
+                                <div class="col-6 col-md-3">
+                                    <div class="border rounded-3 p-1 text-center">
+                                        <img src="{{ asset($pimg->image_path) }}" class="img-fluid rounded-2 mb-1" style="height: 110px; width: 100%; object-fit: cover;" alt="Работа">
+                                        <form action="{{ route('cabinet.portfolio.destroy', $pimg->id) }}" method="POST" onsubmit="return confirm('Удалить фото?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-outline-danger btn-sm w-100 py-0">Удалить</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            @empty
+                                <p class="text-muted small mb-0">Фотографий в портфолио пока нет.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             <div class="col-12">
                 <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
                     <h5 class="fw-bold mb-3">Мои заказы в работе ({{ $executorOrders->count() }})</h5>
                     @forelse($executorOrders as $ord)
-                        <div class="py-2 border-bottom small">
-                            <div class="fw-bold">#{{ $ord->id }} · {{ $ord->title }} <span class="badge bg-light text-dark border">{{ $ord->status }}</span></div>
-                            <div class="text-muted">Заказчик: {{ $ord->customer->fio ?? '—' }} · {{ $ord->city }} ({{ $ord->address }}) · {{ $ord->start_date }} — {{ $ord->end_date }}</div>
+                        <div class="py-2 border-bottom small d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <div class="fw-bold">#{{ $ord->id }} · {{ $ord->title }} <span class="badge bg-light text-dark border">{{ $ord->status }}</span></div>
+                                <div class="text-muted">Заказчик: {{ $ord->customer->fio ?? '—' }} · {{ $ord->city }} ({{ $ord->address }}) · {{ $ord->start_date }} — {{ $ord->end_date }}</div>
+                            </div>
+                            <a href="{{ route('orders.show', $ord->id) }}" class="btn btn-brand btn-sm flex-shrink-0">Открыть</a>
                         </div>
                     @empty
                         <p class="text-muted small mb-0">Вы пока не выбраны ни в одном заказе.</p>
@@ -150,7 +179,10 @@
                                     <div class="small text-muted">{{ $ord->category->title ?? '—' }} / {{ $ord->subcategory->title ?? '—' }} · {{ $ord->city }} · Бюджет: {{ number_format($ord->budget_min, 0, '.', ' ') }}–{{ number_format($ord->budget_max, 0, '.', ' ') }} ₽</div>
                                     <div class="small mt-1">{{ $ord->description }}</div>
                                 </div>
-                                <button type="button" class="btn btn-brand btn-sm flex-shrink-0" data-bs-toggle="collapse" data-bs-target="#propForm{{ $ord->id }}">Откликнуться</button>
+                                <div class="d-flex gap-1 flex-shrink-0">
+                                    <a href="{{ route('orders.show', $ord->id) }}" class="btn btn-outline-secondary btn-sm">Открыть</a>
+                                    <button type="button" class="btn btn-brand btn-sm" data-bs-toggle="collapse" data-bs-target="#propForm{{ $ord->id }}">Откликнуться</button>
+                                </div>
                             </div>
                             <div class="collapse mt-2" id="propForm{{ $ord->id }}">
                                 <form action="{{ route('proposals.store', $ord->id) }}" method="POST" class="p-3 bg-light rounded-3">
@@ -186,10 +218,26 @@
             <div class="col-lg-4">
                 <div class="card border-0 shadow-sm rounded-4 p-4">
                     <h5 class="fw-bold mb-3">Мои данные</h5>
-                    <p class="mb-1 small"><strong>ФИО:</strong> {{ auth()->user()->fio }}</p>
-                    <p class="mb-1 small"><strong>Логин:</strong> {{ auth()->user()->login }}</p>
-                    <p class="mb-1 small"><strong>Телефон:</strong> {{ auth()->user()->phone }}</p>
-                    <p class="mb-0 small"><strong>Email:</strong> {{ auth()->user()->email }}</p>
+                    <form action="{{ route('cabinet.user.update') }}" method="POST">
+                        @csrf
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">ФИО</label>
+                            <input type="text" name="fio" class="form-control form-control-sm" value="{{ auth()->user()->fio }}" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Телефон</label>
+                            <input type="text" name="phone" class="form-control form-control-sm" value="{{ auth()->user()->phone }}" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Email</label>
+                            <input type="email" name="email" class="form-control form-control-sm" value="{{ auth()->user()->email }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Новый пароль (необязательно)</label>
+                            <input type="password" name="password" class="form-control form-control-sm">
+                        </div>
+                        <button type="submit" class="btn btn-brand btn-sm w-100">Сохранить данные</button>
+                    </form>
                 </div>
             </div>
             @if(auth()->user()->role == 0)
@@ -241,6 +289,15 @@
                                                     </div>
                                                 @endforeach
                                             </div>
+                                        @endif
+                                    </div>
+                                    <div class="d-flex flex-column gap-1 flex-shrink-0">
+                                        <a href="{{ route('orders.show', $order->id) }}" class="btn btn-outline-secondary btn-sm">Открыть</a>
+                                        @if(in_array($order->status, ['Открыта', 'Выбор исполнителя']))
+                                            <form action="{{ route('orders.cancel', $order->id) }}" method="POST" onsubmit="return confirm('Отменить заявку?')">
+                                                @csrf
+                                                <button type="submit" class="btn btn-outline-danger btn-sm w-100">Отменить</button>
+                                            </form>
                                         @endif
                                     </div>
                                 </div>

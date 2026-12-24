@@ -15,7 +15,7 @@ class TicketController extends Controller
         }
         $tickets = Ticket::where('user_id', auth()->id())->latest()->paginate(10);
         $orders = Order::where('customer_id', auth()->id())->orWhere('executor_id', auth()->id())->get();
-        return view('pages.tickets', compact('tickets', 'orders'));
+        return view('pages.tickets', ['tickets' => $tickets, 'orders' => $orders]);
     }
 
     public function store(Request $request)
@@ -47,7 +47,7 @@ class TicketController extends Controller
         if (auth()->user()->role != 2 && $ticket->user_id != auth()->id()) {
             abort(403);
         }
-        return view('pages.ticket_show', compact('ticket'));
+        return view('pages.ticket_show', ['ticket' => $ticket]);
     }
 
     public function adminIndex(Request $request)
@@ -60,7 +60,7 @@ class TicketController extends Controller
             $query->where('status', $request->status);
         }
         $tickets = $query->latest()->paginate(15)->withQueryString();
-        return view('admin.tickets', compact('tickets'));
+        return view('admin.tickets', ['tickets' => $tickets]);
     }
 
     public function updateStatus(Request $request, $id)
