@@ -36,8 +36,12 @@ class PageController extends Controller
         }
 
         usort($execsForSort, function ($a, $b) {
-            if ($a->sort_rating != $b->sort_rating) { return $b->sort_rating <=> $a->sort_rating; }
-            if ($a->sort_positive != $b->sort_positive) { return $b->sort_positive <=> $a->sort_positive; }
+            if ($a->sort_rating != $b->sort_rating) {
+                return $b->sort_rating <=> $a->sort_rating;
+            }
+            if ($a->sort_positive != $b->sort_positive) {
+                return $b->sort_positive <=> $a->sort_positive;
+            }
             return $b->sort_completed <=> $a->sort_completed;
         });
 
@@ -128,21 +132,29 @@ class PageController extends Controller
         }
 
         $customersQuery = User::where('role', 0);
-        if ($fromDate) { $customersQuery->where('created_at', '>=', $fromDate); }
+        if ($fromDate) {
+            $customersQuery->where('created_at', '>=', $fromDate);
+        }
         $customersCount = $customersQuery->count();
 
         $executorsQuery = User::where('role', 1);
-        if ($fromDate) { $executorsQuery->where('created_at', '>=', $fromDate); }
+        if ($fromDate) {
+            $executorsQuery->where('created_at', '>=', $fromDate);
+        }
         $executorsCount = $executorsQuery->count();
 
         $approvedQuery = ExecutorProfile::where('moderation_status', 'approved');
-        if ($fromDate) { $approvedQuery->where('created_at', '>=', $fromDate); }
+        if ($fromDate) {
+            $approvedQuery->where('created_at', '>=', $fromDate);
+        }
         $approvedExecutorsCount = $approvedQuery->count();
 
         $pendingExecutorsCount = ExecutorProfile::where('moderation_status', 'pending')->count();
 
         $ordersQuery = Order::query();
-        if ($fromDate) { $ordersQuery->where('created_at', '>=', $fromDate); }
+        if ($fromDate) {
+            $ordersQuery->where('created_at', '>=', $fromDate);
+        }
         $totalOrders = (clone $ordersQuery)->count();
         $openOrders = (clone $ordersQuery)->where('status', 'Открыта')->count();
         $activeOrders = (clone $ordersQuery)->whereIn('status', ['В работе', 'На проверке'])->count();
@@ -150,13 +162,17 @@ class PageController extends Controller
         $cancelledOrders = (clone $ordersQuery)->where('status', 'Отменена')->count();
 
         $reviewsQuery = Reviews::where('is_hidden', false);
-        if ($fromDate) { $reviewsQuery->where('created_at', '>=', $fromDate); }
+        if ($fromDate) {
+            $reviewsQuery->where('created_at', '>=', $fromDate);
+        }
         $avgRating = round($reviewsQuery->avg('rating') ?? 0, 1);
 
         $popularCategories = Category::all()->all();
         foreach ($popularCategories as $cat) {
             $catOrdersQuery = Order::where('category_id', $cat->id);
-            if ($fromDate) { $catOrdersQuery->where('created_at', '>=', $fromDate); }
+            if ($fromDate) {
+                $catOrdersQuery->where('created_at', '>=', $fromDate);
+            }
             $cat->orders_count = $catOrdersQuery->count();
         }
         usort($popularCategories, function ($a, $b) { return $b->orders_count <=> $a->orders_count; });

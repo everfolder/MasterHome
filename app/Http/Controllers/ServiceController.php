@@ -24,10 +24,7 @@ class ServiceController extends Controller
 
         if ($request->q) {
             $serviceIds = Service::where('title', 'like', '%' . $request->q . '%')->pluck('id');
-            $query->where(function ($q) use ($request, $serviceIds) {
-                $q->where('description', 'like', '%' . $request->q . '%')
-                    ->orWhereIn('service_id', $serviceIds);
-            });
+            $query->where(function ($q) use ($request, $serviceIds) {$q->where('description', 'like', '%' . $request->q . '%')->orWhereIn('service_id', $serviceIds);});
         }
         if ($request->category_id) {
             $subIds = Subcategory::where('category_id', $request->category_id)->pluck('id');
