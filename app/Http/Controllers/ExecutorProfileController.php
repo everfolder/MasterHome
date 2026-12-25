@@ -32,11 +32,12 @@ class ExecutorProfileController extends Controller
             });
         }
         if ($request->rating_min) {
+            $minRating = (float) $request->rating_min;
             $ratedUserIds = Reviews::where('is_hidden', false)
-                ->select('executor_id')
+                ->get(['executor_id', 'rating'])
                 ->groupBy('executor_id')
-                ->havingRaw('AVG(rating) >= ?', [(float) $request->rating_min])
-                ->pluck('executor_id');
+                ->filter(fn($group) => round($group->avg('rating'), 1) >= $minRating)
+                ->keys();
             $query->whereIn('user_id', $ratedUserIds);
         }
         if ($request->price_min) {

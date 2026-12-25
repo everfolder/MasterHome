@@ -16,33 +16,32 @@ class PageController extends Controller
 {
     public function home()
     {
-        $categories = Category::where('is_active', true)
-            ->withCount(['orders as completed_orders_count' => fn($q) => $q->where('status', 'Завершена')])
-            ->orderByDesc('completed_orders_count')
-            ->limit(4)
-            ->get();
         $allCategories = Category::where('is_active', true)->get();
 
-        $activeUserIds = User::where('is_blocked', false)->pluck('id');
-        $completedByExecutor = Order::where('status', 'Завершена')
-            ->whereNotNull('executor_id')
-            ->selectRaw('executor_id, COUNT(*) as cnt')
-            ->groupBy('executor_id')
-            ->pluck('cnt', 'executor_id');
+        $catsForSort = $allCategories->all();
+        foreach ($catsForSort as $cat) {
+            $cat->completed_orders_count = Order::where('category_id', $cat->id)->where('status', 'Завершена')->count();
+        }
+        usort($catsForSort, function ($a, $b) { return $b->completed_orders_count <=> $a->completed_orders_count; });
+        $categories = collect(array_slice($catsForSort, 0, 4));
 
-        $executors = ExecutorProfile::with(['user.reviewsReceived', 'user.executorServices', 'category'])
-            ->where('moderation_status', 'approved')
-            ->whereIn('user_id', $activeUserIds)
-            ->get()
-            ->sortByDesc(function ($exec) use ($completedByExecutor) {
-                $reviews = $exec->user ? $exec->user->reviewsReceived->where('is_hidden', false) : collect();
-                $avgRating = round($reviews->avg('rating') ?? 0, 2);
-                $positiveCount = $reviews->where('rating', '>=', 4)->count();
-                $completedCount = (int) ($completedByExecutor[$exec->user_id] ?? 0);
-                return [$avgRating, $positiveCount, $completedCount];
-            })
-            ->take(3)
-            ->values();
+        $activeUserIds = User::where('is_blocked', false)->pluck('id');
+        $execsForSort = ExecutorProfile::where('moderation_status', 'approved')->whereIn('user_id', $activeUserIds)->get()->all();
+
+        foreach ($execsForSort as $exec) {
+            $reviews = Reviews::where('executor_id', $exec->user_id)->where('is_hidden', false)->get();
+            $exec->sort_rating = round($reviews->avg('rating') ?? 0, 2);
+            $exec->sort_positive = $reviews->where('rating', '>=', 4)->count();
+            $exec->sort_completed = Order::where('executor_id', $exec->user_id)->where('status', 'Завершена')->count();
+        }
+
+        usort($execsForSort, function ($a, $b) {
+            if ($a->sort_rating != $b->sort_rating) { return $b->sort_rating <=> $a->sort_rating; }
+            if ($a->sort_positive != $b->sort_positive) { return $b->sort_positive <=> $a->sort_positive; }
+            return $b->sort_completed <=> $a->sort_completed;
+        });
+
+        $executors = collect(array_slice($execsForSort, 0, 3));
 
         $orders = Order::where('status', 'Открыта')->where('is_blocked', false)->latest()->limit(3)->get();
         return view('pages.home', ['categories' => $categories, 'allCategories' => $allCategories, 'executors' => $executors, 'orders' => $orders]);
@@ -87,7 +86,7 @@ class PageController extends Controller
         $myOrders = $ordersQuery->latest()->get();
         $executorOrders = Order::where('executor_id', auth()->id())->latest()->get();
 
-        $openOrdersQuery = Order::where('status', 'Открыта')->where('is_blocked', false);
+        $openOrdersQuery = Order::whereIn('status', ['Открыта', 'Выбор исполнителя'])->where('is_blocked', false);
         if ($request->order_category_id) {
             $openOrdersQuery->where('category_id', $request->order_category_id);
         }
@@ -128,24 +127,40 @@ class PageController extends Controller
             $fromDate = now()->startOfYear();
         }
 
-        $customersCount = User::where('role', 0)->when($fromDate, fn($q) => $q->where('created_at', '>=', $fromDate))->count();
-        $executorsCount = User::where('role', 1)->when($fromDate, fn($q) => $q->where('created_at', '>=', $fromDate))->count();
-        $approvedExecutorsCount = ExecutorProfile::where('moderation_status', 'approved')->when($fromDate, fn($q) => $q->where('created_at', '>=', $fromDate))->count();
+        $customersQuery = User::where('role', 0);
+        if ($fromDate) { $customersQuery->where('created_at', '>=', $fromDate); }
+        $customersCount = $customersQuery->count();
+
+        $executorsQuery = User::where('role', 1);
+        if ($fromDate) { $executorsQuery->where('created_at', '>=', $fromDate); }
+        $executorsCount = $executorsQuery->count();
+
+        $approvedQuery = ExecutorProfile::where('moderation_status', 'approved');
+        if ($fromDate) { $approvedQuery->where('created_at', '>=', $fromDate); }
+        $approvedExecutorsCount = $approvedQuery->count();
+
         $pendingExecutorsCount = ExecutorProfile::where('moderation_status', 'pending')->count();
 
-        $ordersQuery = Order::when($fromDate, fn($q) => $q->where('created_at', '>=', $fromDate));
+        $ordersQuery = Order::query();
+        if ($fromDate) { $ordersQuery->where('created_at', '>=', $fromDate); }
         $totalOrders = (clone $ordersQuery)->count();
         $openOrders = (clone $ordersQuery)->where('status', 'Открыта')->count();
         $activeOrders = (clone $ordersQuery)->whereIn('status', ['В работе', 'На проверке'])->count();
         $completedOrders = (clone $ordersQuery)->where('status', 'Завершена')->count();
         $cancelledOrders = (clone $ordersQuery)->where('status', 'Отменена')->count();
 
-        $avgRating = round(Reviews::where('is_hidden', false)->when($fromDate, fn($q) => $q->where('created_at', '>=', $fromDate))->avg('rating') ?? 0, 1);
-        $popularCategories = Category::withCount(['orders' => function ($q) use ($fromDate) {
-            if ($fromDate) {
-                $q->where('created_at', '>=', $fromDate);
-            }
-        }])->orderByDesc('orders_count')->limit(5)->get();
+        $reviewsQuery = Reviews::where('is_hidden', false);
+        if ($fromDate) { $reviewsQuery->where('created_at', '>=', $fromDate); }
+        $avgRating = round($reviewsQuery->avg('rating') ?? 0, 1);
+
+        $popularCategories = Category::all()->all();
+        foreach ($popularCategories as $cat) {
+            $catOrdersQuery = Order::where('category_id', $cat->id);
+            if ($fromDate) { $catOrdersQuery->where('created_at', '>=', $fromDate); }
+            $cat->orders_count = $catOrdersQuery->count();
+        }
+        usort($popularCategories, function ($a, $b) { return $b->orders_count <=> $a->orders_count; });
+        $popularCategories = collect(array_slice($popularCategories, 0, 5));
 
         $messages = ContactMessage::latest()->limit(10)->get();
         return view('admin.index', [
