@@ -33,11 +33,18 @@ class ExecutorProfileController extends Controller
         }
         if ($request->rating_min) {
             $minRating = (float) $request->rating_min;
-            $ratedUserIds = Reviews::where('is_hidden', false)
-                ->get(['executor_id', 'rating'])
-                ->groupBy('executor_id')
-                ->filter(fn($group) => round($group->avg('rating'), 1) >= $minRating)
-                ->keys();
+            $ratedUserIds = [];
+            $allReviews = Reviews::where('is_hidden', false)->get();
+            $byExecutor = [];
+            foreach ($allReviews as $rev) {
+                $byExecutor[$rev->executor_id][] = $rev->rating;
+            }
+            foreach ($byExecutor as $execId => $ratings) {
+                $avg = round(array_sum($ratings) / count($ratings), 1);
+                if ($avg >= $minRating) {
+                    $ratedUserIds[] = $execId;
+                }
+            }
             $query->whereIn('user_id', $ratedUserIds);
         }
         if ($request->price_min) {
